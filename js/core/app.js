@@ -98,7 +98,7 @@
   /* Opens the database, loads settings, adds starting lists, draws the menu and shows the first screen. */
   HR.start = function () {
     if (!window.indexedDB) { fatal(new Error('This browser cannot store data.')); return; }
-    HR.db.open().then(HR.settings.load).then(HR.lists.seed).then(function () {
+    HR.db.open().then(function () { return HR.cloud ? HR.cloud.begin() : null; }).then(function () { return HR.settings.load(); }).then(HR.lists.seed).then(function () {
       document.getElementById('boot').hidden = true;
       document.getElementById('shell').hidden = false;
       App.refreshBrand(); App.buildMenu();

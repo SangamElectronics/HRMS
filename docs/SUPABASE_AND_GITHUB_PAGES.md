@@ -1,12 +1,16 @@
 # Sangam HRMS: GitHub Pages and Supabase
 
-## Current application state
+## Current application state (updated 2026-12-14, branch cloud-sync-integration)
 
-The existing app is a static HTML/JavaScript application. Its shared database wrapper (`js/core/db.js`) uses browser IndexedDB, database name `SangamHRMS`. The data layer (`js/core/data.js`) performs record and audit writes using IndexedDB transactions.
+The app now signs in with Supabase and saves to the cloud. `js/core/cloud.js` adds: email/password sign-in (single HR admin),
+save-through to `hrms_records` (every local change is queued in the same IndexedDB transaction, then pushed), reconciliation at
+sign-in (records missing on one side are copied; otherwise the newer change wins; nothing is deleted), offline queueing, and a
+status/sign-out bar. IndexedDB remains the fast local working copy, so the synchronous `HR.db` contract is unchanged.
 
-GitHub Pages hosts static files only. Supabase is the planned cloud database and authentication service.
+**The one-time IndexedDB migration is automatic:** the first sign-in on the computer that holds the real data pushes every local
+record to the cloud. Open the app on THAT computer/browser first. A second device then pulls everything.
 
-**This branch currently contains only the cloud database schema foundation. It does not yet migrate IndexedDB records or switch the app to cloud storage.** Do not use it for production employee, attendance, payroll or bank data until the adapter, authentication flow, import/reconciliation and multi-device tests are complete.
+`cloud_config.js` holds only the project URL and the publishable key. Keep it that way.
 
 ## 1. GitHub Pages
 
@@ -44,17 +48,9 @@ After the site is published:
 - A publishable key is not a security boundary: RLS must remain enabled and correct.
 - Do not put employee personal data, salary, bank details or attendance records in Git commits, test fixtures or public issues.
 
-## 5. Required engineering work before production
+## 5. Remaining checks before real data
 
-The IndexedDB wrapper exposes operations such as `getAll`, `getByIndex`, `put`, `add`, `clear` and `transact`. The transaction callback in `HR.db.transact` is synchronous and relies on IndexedDB request callbacks. Supabase/PostgREST is asynchronous and cannot be substituted with a few REST calls while preserving that contract.
-
-Next implementation phases:
-
-1. Add Supabase client configuration and a sign-in/sign-out/session restoration flow.
-2. Design a cloud adapter for every declared HRMS store, or refactor the shared data layer and callers together.
-3. Preserve atomic business-record-plus-audit writes using a database RPC/function or other transaction-safe server-side approach.
-4. Add a one-time IndexedDB export/import process with counts, duplicate checks and reconciliation. Never silently overwrite cloud records.
-5. Test employee CRUD, attendance upload/correction, leave, payroll approval, audit history, backup/restore, refresh and a second browser/device.
-6. Verify RLS with the authorized account and an unauthenticated session.
-
-Until these are complete, hosting the app on GitHub Pages does not make its data cloud-based; it remains in the local browser.
+Automated: `python3 tests/cloud_test.py` (24 checks against a mocked Supabase) and `node tests/e2e.js` (local mode).
+Done on the live project: RLS write/upsert, other-owner insert denied, delete denied, anonymous read denied, audit mirror.
+Still to do by the HR admin: first sign-in on the computer with the real data, compare record counts (Backup screen vs Supabase
+Table Editor), open each module once, and sign in from a second browser.

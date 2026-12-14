@@ -58,7 +58,7 @@
         paint();
         box.appendChild(h('div', { class: 'card' }, [
           h('h4', { text: 'Take a backup' }),
-          h('p', { class: 'hint', text: 'Data lives only in this browser. Save a backup file to a pen drive or cloud folder regularly.' }),
+          h('p', { class: 'hint', text: (HR.cloud && HR.cloud.enabled ? 'Data is saved to the cloud automatically. A backup file is an extra safety copy; keep one on a pen drive or cloud folder.' : 'Data lives only in this browser. Save a backup file to a pen drive or cloud folder regularly.') }),
           status,
           h('button', { type: 'button', class: 'btn primary', text: 'Download backup', onClick: function () {
             B.download().then(function () { paint(); HR.ui.toast('Backup saved to your Downloads folder.'); })
