@@ -24,6 +24,7 @@
   };
 
   D.stores = function () { return order.slice(); };
+  D.keyPathOf = function (name) { return defs[name] && defs[name].keyPath; };
 
   function ensure(d, tx) {
     order.forEach(function (n) {
