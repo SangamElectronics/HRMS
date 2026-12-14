@@ -1,0 +1,24 @@
+/* Sangam HRMS print rules. On screen #print-area is hidden; when printing only #print-area is shown. */
+@media screen {
+  #print-area { display: none; }
+}
+
+@media print {
+  html, body { height: auto; background: #fff; color: #000; font-size: 11pt; }
+  #shell, #toasts, #boot, .dlg-overlay, noscript { display: none !important; }
+  #print-area { display: block; }
+
+  .pr-head { margin-bottom: 10px; }
+  .pr-company { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .pr-company img { max-height: 48px; max-width: 110px; }
+  .pr-name { font-size: 15pt; font-weight: 600; }
+  .pr-title { font-size: 14pt; margin: 6px 0 2px; border-top: 2px solid #000; padding-top: 6px; }
+  .pr-sub { font-size: 9pt; color: #444; }
+
+  table.pr-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  table.pr-table thead { display: table-header-group; }
+  table.pr-table tr { break-inside: avoid; page-break-inside: avoid; }
+  table.pr-table th, table.pr-table td { border: 1px solid #777; padding: 3px 6px; vertical-align: top; text-align: left; }
+  table.pr-table th { background: #e6e6e6; }
+  table.pr-table .r { text-align: right; }
+}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sangam HRMS</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+<noscript>This HR system needs JavaScript. Please open it in Chrome or Edge.</noscript>
+
+<div id="boot">Loading HR system…</div>
+
+<div id="shell" hidden>
+  <aside id="menu">
+    <div id="brand"></div>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="main">
+    <header id="topbar"><h1 id="page-title">Home</h1></header>
+    <section id="screen"></section>
+  </main>
+</div>
+
+<div id="print-area"></div>
+<div id="toasts"></div>
+
+<!-- 1. Library (download once, see HANDOVER.md) -->
+<script src="lib/xlsx.full.min.js"></script>
+
+<!-- 2. Core. Keep this order. -->
+<script src="js/core/utils.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/audit.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/core/lists.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/form.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/excel.js"></script>
+<script src="js/core/print.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/core/backup.js"></script>
+<script src="js/core/app.js"></script>
+<script src="js/core/home.js"></script>
+<script src="js/core/settings_ui.js"></script>
+<script src="js/core/system_module.js"></script>
+
+<!-- 3. Modules. One line per module. Add new modules here. -->
+<script src="js/modules/employees.js"></script>
+<script src="js/modules/shifts.js"></script>
+<script src="js/modules/attendance_rules.js"></script>
+<script src="js/modules/attendance_upload.js"></script>
+<script src="js/modules/attendance.js"></script>
+<script src="js/modules/attendance_correct.js"></script>
+<script src="js/modules/attendance_night.js"></script>
+<script src="js/modules/attendance_followup.js"></script>
+<script src="js/modules/attendance_review.js"></script>
+<script src="js/modules/leave_rules.js"></script>
+<script src="js/modules/leave_balance.js"></script>
+<script src="js/modules/leave.js"></script>
+<script src="js/modules/register.js"></script>
+<script src="js/modules/register_reports.js"></script>
+<script src="js/modules/month_lock.js"></script>
+<script src="js/modules/eom_rules.js"></script>
+<script src="js/modules/eom_daily.js"></script>
+<script src="js/modules/eom.js"></script>
+<script src="js/modules/dashboard.js"></script>
+<script src="js/modules/policies.js"></script>
+<script src="js/modules/scorecard_rules.js"></script>
+<script src="js/modules/scorecard.js"></script>
+<script src="js/modules/discipline_rules.js"></script>
+<script src="js/modules/discipline_letters.js"></script>
+<script src="js/modules/discipline_actions.js"></script>
+<script src="js/modules/discipline_warnings.js"></script>
+<script src="js/modules/grievances.js"></script>
+<script src="js/modules/discipline.js"></script>
+<script src="js/modules/safety_rules.js"></script>
+<script src="js/modules/safety.js"></script>
+<script src="js/modules/quality_rules.js"></script>
+<script src="js/modules/kaizen_rules.js"></script>
+<script src="js/modules/rewards_rules.js"></script>
+<script src="js/modules/rewards_special.js"></script>
+<script src="js/modules/quality.js"></script>
+<script src="js/modules/kaizen_steps.js"></script>
+<script src="js/modules/kaizen.js"></script>
+<script src="js/modules/rewards_awards.js"></script>
+<script src="js/modules/rewards_register.js"></script>
+<script src="js/modules/rewards_sheet.js"></script>
+<script src="js/modules/rewards.js"></script>
+<script src="js/modules/payroll_rules.js"></script>
+<script src="js/modules/payroll_data.js"></script>
+<script src="js/modules/payroll_setup.js"></script>
+<script src="js/modules/payroll_inputs.js"></script>
+<script src="js/modules/payroll_late.js"></script>
+<script src="js/modules/payroll_slip.js"></script>
+<script src="js/modules/payroll_run.js"></script>
+<script src="js/modules/payroll_check.js"></script>
+<script src="js/modules/payroll.js"></script>
+<script src="js/modules/payroll_hooks.js"></script>
+<script src="js/modules/payroll_stat_rules.js"></script>
+<script src="js/modules/payroll_inc_rules.js"></script>
+<script src="js/modules/payroll_stat_setup.js"></script>
+<script src="js/modules/payroll_inc_setup.js"></script>
+<script src="js/modules/payroll_bank.js"></script>
+<script src="js/modules/payroll_register.js"></script>
+<script src="js/modules/payroll_check2.js"></script>
+<script src="js/modules/salary.js"></script>
+<script src="js/modules/recruit.js"></script>
+<script src="js/modules/exit.js"></script>
+<script src="js/modules/exit_docs.js"></script>
+<script src="js/modules/p15_common.js"></script>
+<script src="js/modules/training.js"></script>
+<script src="js/modules/asset_issue.js"></script>
+<script src="js/modules/notices.js"></script>
+<script src="js/modules/reminders.js"></script>
+<script src="js/modules/onboarding.js"></script>
+
+<!-- 4. Start. Must stay last. -->
+<script src="js/core/boot.js"></script>
+</body>
+</html>

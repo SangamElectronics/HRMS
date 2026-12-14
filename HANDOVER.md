@@ -1,0 +1,85 @@
+# HANDOVER - Sangam HRMS
+## Status
+Phases 1-16 built. Reviewed and repaired on branch fix/review-repair. One user (HR admin), offline, double-click `index.html` in Chrome or Edge.
+Tested with dummy data only (`node tests/e2e.js`, needs playwright). Not yet tested with the real attendance report, real employee sheet or a second computer. User guide: `USER_GUIDE.html`.
+## Repair notes
+- Added the missing `js/modules/eom.js` (Ph6 screens, stores `stars`, `eom_winners`, settings `eom.*`) and `onboarding.js` (Ph13 part 2: letters, `emp_docs`, probation and document reminders).
+- Employees gained shift, weeklyOff1/2, nthOffDay/Weeks, altOffDay/Ref, photo; `manager` is labelled Supervisor. Import takes the plan's columns.
+- Weekly off is per employee (`HR.attendance.isWeeklyOff(date, emp)`); after changing it, Recalculate attendance. Days after `leftDate` are not counted.
+- `HR.crud.screen` has `importRows`. `sample.js` is no longer loaded.
+## Files (js/modules/, load order in index.html; core files unchanged, see CORE_GUIDE.md)
+- Ph2 `employees`. Ph3 `shifts, attendance_rules, attendance_upload, attendance`. Ph4 `attendance_correct, _night, _followup, _review`.
+- Ph5 `leave_rules, leave_balance, leave, register, register_reports, month_lock`. Ph6 `eom_rules, eom_daily, eom, dashboard`.
+- Ph7 `policies, scorecard_rules, scorecard`. Ph8 `discipline_rules, _letters, _actions, _warnings, grievances, discipline`. Ph9 `safety_rules, safety`.
+- Ph10 `quality_rules, kaizen_rules, rewards_rules, rewards_special, quality, kaizen_steps, kaizen, rewards_awards, rewards_register, rewards_sheet, rewards`. - Ph11 (unchanged): `payroll_rules, payroll_data, payroll_setup, payroll_inputs, payroll_late, payroll_slip, payroll_run, payroll_check, payroll`.
+- Ph12, after payroll.js, in this order: `payroll_hooks, payroll_stat_rules, payroll_inc_rules, payroll_stat_setup, payroll_inc_setup, payroll_bank,
+  payroll_register, payroll_check2, salary` (registers module "Salary and statutory", last). `sample.js` is deletable.
+## Data stores (IndexedDB "SangamHRMS", upgrades automatic)
+- Ph1-10: settings, audit, lists, sample_people, employees, shifts, holidays, attendance, leave_types, leave_requests, leave_opening, month_locks, stars,
+  policies, policy_acks, score_versions, score_marks, score_months, incidents, disc_actions, disc_appeals, grievances, ppe_matrix, ppe_issues,
+  safety_faults, safety_reports, zones, audits, switch_checks, power_months, quality_records, kaizen_ideas, reward_awards, reward_appeals.
+- Ph11: pay_heads, pay_structure, pay_adjust, pay_ot, pay_loans, pay_recoveries, pay_late, pay_runs, pay_slips (fields as in Ph11 notes; unchanged).
+- Ph12 adds:
+  - `stat_rules` {name, side Employee deduction/Employer cost, method Percent of wage/Slab table/Fixed amount, baseHeads "Basic, Allowance" or Gross,
+    rate, fixedAmount, ceiling, ceilingMode, minWage, maxAmount, effectiveFrom (1st), order, confirmed, confirmedBy, notes}. Not confirmed = ignored.
+  - `stat_slabs` {rule, effectiveFrom, wageFrom, amount, onlyMonth 1-12 or blank}. Amount applies from wageFrom up to the next slab.
+  - `stat_exempt` {empCode, name, rule, reason}. `pay_incent` {empCode, name, month, monthText, kind Winner/Runner-up/Other incentive, amount (blank = Settings), group, note}.
+  - `pay_bank` {empCode, name, mode Bank transfer/Cash/Cheque, holder, bankName, account, ifsc, note}.
+  - Saved payslips now also hold `employer[]` (employer cost lines), `review`, `noRecord`, `live`. Older payslips lack them (treated as none).
+## Phase 11 behaviour (short, unchanged)
+- Payable days from Monthly register; share = payable / basis. Lines: heads, overtime, adjustments, approved late deduction, loan instalments.
+- Approve needs month locked (setting) and no negative net; freezes slips, posts loan recoveries. Reopen switches them off, nothing deleted.
+## Phase 12 behaviour
+- `payroll_hooks` REPLACES HR.pay.gather (adds Ph12 data), fromGather (adds incentives and statutory), approve (optional block), slipNode (DRAFT/PROVISIONAL notice).
+  `payroll_stat_rules` wraps HR.pay.compute: with `inp.extra` the order is heads, overtime, adjustments, late, incentives, statutory, loan instalments.
+  Without `extra` it behaves exactly as Ph11 (Worked example 1 still passes).
+- Statutory: wage = earned amounts of the named heads (or any line label such as Overtime, or Gross = all earnings incl. incentives). Ceiling: cap the wage, or not applicable
+  above it. Minimum wage, highest amount, slabs (highest wageFrom not above the wage; month-specific row wins if it fits). Rounded as Settings > Payroll. Latest effectiveFrom
+  on or before the 1st is used. Employer cost is shown in the register, not in net pay. Statutory is never cut; if net goes below zero approval is blocked.
+- Incentives: Winner/Runner-up awards typed in Incentive awards (amount blank = Settings). Must meet minimum attendance % and days (if set and "must meet" ticked), else NOT paid
+  with a payslip warning. Perfect attendance (Settings): no absent, unpaid leave, half or short day, paid leave and late marks within limits, 100% of working days.
+  Incentives only add. Scores are never read, so a low score never reduces salary.
+- Attendance % = days attended / working days; working = calendar days - weekly offs - holidays; attended = payable days less those offs when paid (register.payOffDays).
+- Provisional: month not approved, or any payslip has unresolved punches (review or no-record days). Marked on payslip, register, bank sheet, print and file name.
+  Setting `pay.blockUnresolved` (default OFF) refuses approval instead. Month lock = Ph5 attendance lock (required to approve) + approval freezes slips.
+- Salary register: one column per head/statutory/incentive; totals; Print and Excel include a TOTAL line. Reconciliation: each slip adds up, register columns = slip totals, run record = slip totals, bank sheet groups = net pay. Bank sheet: bank file, cash/cheque, not paid now; FINAL only when approved and no unresolved punches.
+## Settings added (group Payroll)
+Ph11 keys unchanged. Ph12: pay.blockUnresolved false, pay.bankNarration "Salary {month}", inc.winnerAmount, inc.runnerAmount, inc.perfectOn false, inc.perfectAmount,
+inc.perfectMaxPaidLeave 0, inc.perfectMaxLate 0, inc.minAttPct, inc.minDays (blank = not checked), inc.awardsNeedMin true.
+## Functions added (HR.pay)
+statPick, statWage, statAmount, statCalc, r2, compute (wrapped), incCfg, attStats, incMinWhy, incentives, sctx, statRefresh, unresolved, gather/fromGather/approve/slipNode
+(replaced), sumSlips, provisional, bankModel, regModel, reconcile, exampleResults2, s2 (screens).
+## Open points [HR TO CONFIRM]
+- No statutory rate, ceiling or slab is pre-filled (PF, ESIC, professional tax, TDS, labour welfare, bonus). Enter them in Statutory rates after CA / consultant confirms, tick Confirmed.
+- Statutory wage uses EARNED amounts of the month, rounded to rupee by default. Whether PF/ESIC wage should include overtime or incentives is set by the head list.
+- Winner and runner-up are typed in, not read from Employee of the Month. Perfect-attendance and minimum-attendance rules are defaults (OFF / blank). Mid-month joiners may not count as perfect.
+- Bank details live in `pay_bank`, not in Employees. Bank sheet is Excel/print only; check your bank's upload format. No NEFT/CSV layout is assumed.
+- Employer cost is reported only. No challans, returns, Form 16, TDS or final settlement. Not tested in the real app (only calculations in Node).
+## Phase 13 part 1: `recruit.js` (after salary.js)
+- Stores: rec_budget {department, designation, headcount, annualCost}, rec_vacancies {code, title, positions, status, jd, requirements},
+  rec_candidates {person fields, vacancy, stage, offeredPay, empCode}, rec_interviews {candidate, round, date, result, remarks}.
+- "Make employee" (stage = setting recruit.convertStage) pre-fills the employee record; employees gain `candidateId`. - Lists: recStages, recRounds. Functions are private to the module; no core or old module changed.
+- [HR TO CONFIRM] Stage names; budget is per department and designation; vacancies are not auto-closed.
+- Part 2 is in `onboarding.js`. [HR TO CONFIRM] letter wording, document and joining lists.
+## Phase 14: `exit.js`, `exit_docs.js` (after recruit.js)
+- Store `exits` {empCode, name, department, type, noticeDate, lastDay, exitReason, note, shortDays, status Open/Exited,
+  cleared, assetNote, interviewDate, interview, wage, lines}. Lists: exitClearance, exitAssets, exitQuestions.
+- Settings (Exit): noticeDays, gratuityFormula, gratuityMinYears (blank), gratuityConfirmed (off), relieving/experience wording.
+- "Complete exit" sets employee leftDate and exitReason, then deactivates. Letters appear after this.
+- Functions (HR.exit): code, names, days, pending, gratuity, settlement, letters, attrition.
+- [HR TO CONFIRM] One notice period for all; clearance, asset and question lists; letter wording; attrition = leavers / average headcount.
+- Limits: deactivated staff drop out of Monthly register and payroll for unapproved months (also if a month is reopened),
+  so approve the last month first or enter unpaid salary as a settlement line. Settlement lines are typed, not auto-filled.
+  Complete exit is manual on or after the last day. Not tested in a browser (syntax check only).
+## Phase 15: `p15_common, training, asset_issue, notices, reminders` (after exit_docs.js, this order); `core/home.js` edited
+- Stores: trainings {title, topic, date, time, trainer, venue, status, notes}, training_people {trainingId, empCode, name, attended, rating, feedback},
+  asset_issues {empCode, name, item, qty, serial, issueDate, dueDate, returnDate, condition, note}, notices {date, validUntil, title/body En, Hi, Gu},
+  expiries {kind, title, reference, provider, empCode, name, expiry, remindDays, status, note}, ec_claims {empCode, name, incidentDate,
+  intimatedDate, policyNo, claimNo, amountClaimed, amountReceived, followUp, status, note}. Lists: trainingTopics, issueItems, expiryKinds.
+- Setting remind.days (30). Functions: HR.p15 (live, limit, label, employees, empField, load, setEmp, fail).
+- Home "Pending actions": HR.pendingSources (functions returning [{due, type, text, href}]); training, unreturned assets, expiries, EC claims, open exits.
+- [HR TO CONFIRM] 30-day warning; seed lists; claim statuses; EC legal time limits (not built in, confirm with CA / labour consultant).
+- Limits: notices are typed in each language (no translation). Asset register is separate from the exit clearance checklist.
+  Not tested in a browser (syntax check only).
+## Next
+HR to try with a real attendance report and employee sheet (never commit them), and report differences.

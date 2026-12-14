@@ -1,0 +1,236 @@
+=====================================================================
+SANGAM ELECTRONICS CO. - HRMS WEB APPLICATION
+Phase-wise AI Build Plan (16 phases)
+=====================================================================
+Each chat: paste PART A + ONE phase from PART B. Attach files as the
+phase says. Read the separate How To Use Guide first.
+
+=====================================================================
+PART A - MASTER CONTEXT (paste in every chat)
+=====================================================================
+ROLE: You are a senior web developer. Build one phase of an HRMS for
+Sangam Electronics Co., Surat (about 130 employees, manufacturing and
+field service). One user only: the HR admin. No employee logins.
+
+TECHNOLOGY (do not change)
+- Plain HTML, CSS, JavaScript. No framework, server, build step or
+  paid service. Runs by double-clicking index.html in Chrome or Edge.
+- Classic <script> tags only (ES modules fail on file://).
+- Data in IndexedDB. Excel through SheetJS saved locally as
+  lib/xlsx.full.min.js (tell me where to download it). PDF and
+  printing through browser print with print CSS.
+- Works offline after setup. Supports Gujarati and Hindi text.
+
+STRUCTURE
+index.html, css/app.css, js/core/*.js, js/modules/<name>.js,
+CORE_GUIDE.md, HANDOVER.md
+- Each module registers itself with the core (menu, screens, settings,
+  data stores). A new module must need only a new file plus one
+  <script> line in index.html.
+- Use core components for tables, forms, dialogs, import and export.
+  Do not rewrite them inside modules.
+- Database changes are upgrades. Never delete existing data.
+
+RULES FOR ALL SCREENS
+- Add, edit, view, deactivate; search, filter, sort, Excel export.
+- Every business value (timings, grace, weights, rates, limits, text,
+  lists) is editable in Settings, never hard-coded.
+- Validate input, confirm destructive actions, keep an audit log
+  (what, when, old value, new value, reason).
+- Dates shown as DD-MM-YYYY, money in rupees, simple English.
+- Do not invent statutory rates or legal rules. Leave them blank in
+  Settings, marked "Confirm with CA / labour consultant".
+
+HOW TO ANSWER
+- Do not ask questions unless the work is impossible without an
+  answer. Use a sensible default and list it as [HR TO CONFIRM].
+- First list the files you will create, then write them one by one as
+  complete files. No "rest stays the same" and no placeholders.
+- Keep each file under about 400 lines; split larger ones.
+- Edit an existing file only if necessary, and only after I attach it.
+- End with: test steps (numbered), and the full updated HANDOVER.md
+  (files, data stores, functions added, open points; max 80 lines).
+- If I type "continue", resume from the unfinished file. Do not repeat
+  finished files.
+
+=====================================================================
+PART B - PHASES
+=====================================================================
+
+PHASE 1 - CORE FOUNDATION
+Attach: nothing.
+Build: index.html, css, module registration, left menu, home screen,
+IndexedDB wrapper with versioned upgrades, reusable table, form and
+dialog components, Excel import with column mapping and preview, Excel
+export, print layout, audit log, Settings screen (company name, logo,
+departments, designations, employee groups Factory/Office/Field).
+Write CORE_GUIDE.md: how to add a module, every core function with a
+short example. Later chats rely on it, so keep it exact and short.
+Done when: a sample module can add, list, search and export records.
+
+PHASE 2 - BACKUP AND EMPLOYEE MASTER
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html.
+Build: full backup download and restore of all stores (including
+future ones), reminder after 7 days without backup.
+Employees: ID (same as biometric ID), name, photo, department,
+designation, group, shift, joining date, end date, active, weekly off
+1 and 2, Nth weekday off (e.g. 2nd and 4th Saturday), alternate-week
+off (day and reference week), supervisor, mobile, personal, bank and
+statutory fields, document checklist. Import from an "Employees" Excel
+sheet: Emp ID, Name, Shift, Department, Active, Start date, End date,
+Weekly off 1, Weekly off 2, Supervisor, Mobile.
+Done when: import works, duplicate IDs are rejected, restore works.
+
+PHASE 3 - SHIFTS, HOLIDAYS, ATTENDANCE UPLOAD
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, employees module,
+one dummy attendance report.
+Shift master (ID, label, start, end, break, full-day minutes,
+half-day minutes, late grace, early grace, night flag) with import.
+Holidays: HOLIDAY, WAIVE (no late/early penalty), HALF (end time).
+Attendance report layout: title rows, two header rows, then a row with
+only the date, then rows: A ID, B Name, C Shift, D IN date-time,
+E OUT date-time, F 1st half, G 2nd half, H Late, I Early, J Overtime,
+K Work hours. One file may hold one day or many.
+Rules: drop seconds; work = OUT - IN; late = IN - shift start; early =
+shift end - OUT; late/early count only above grace (default 5 min).
+Status: both punches = FULL_DAY or HALF_DAY by shift minimums, else
+SHORT_HOURS; one punch = INCOMPLETE_PUNCH; no punch = HOLIDAY,
+WEEKLY_OFF or NO_PUNCH_REVIEW (setting can make it ABSENT). Default
+weekly off Sunday. Machine flags PR, AB, WO and IN are accepted.
+OUT on the next date for a day shift goes to review.
+Done when: re-uploading a date creates no duplicates and shows what
+changed; unknown shift and new employee are listed.
+
+PHASE 4 - REVIEW, CORRECTIONS, NIGHT SHIFTS
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, attendance module.
+Review queue with bulk action: LEAVE-CL/SL/PL/UNPAID, ABSENT,
+WEEKLY_OFF, HOLIDAY, corrected IN/OUT, each with approver note.
+Corrections survive re-upload. Night shift: next-morning punch within
+6 hours of shift end closes the previous day. Missed-punch slip.
+Follow-up message text for absent, missing punch and late, per
+employee and per supervisor, with copy button and editable wording.
+Done when: a correction changes status and appears in the audit log.
+
+PHASE 5 - LEAVE AND MONTHLY REGISTER
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, attendance module.
+Leave types (CL, SL, PL, unpaid, editable), yearly entitlement,
+opening balance, pro-rata option, carry forward, leave form entry,
+approval status, balance report. Monthly register (employee x day),
+department summary, punctuality report, employee attendance view,
+month lock and unlock with reason.
+Done when: balances match entries; a locked month cannot change.
+
+PHASE 6 - DASHBOARD AND EMPLOYEE OF THE MONTH
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, attendance module.
+Dashboard: present, absent, late, leave, trends, department view, any
+date. Daily star: full day, not late, not early, not a holiday or
+weekly off; top 5 by earliest arrival (early credit capped 30 min),
+then longer hours; ties kept. Star log.
+Monthly score: expected days = days in report - leave - weekly off -
+holiday - not counted. Attendance 30 x (full + 0.5 x half)/expected;
+punctuality 25 x on-time/days with IN; full-day 20 x full/expected;
+stars 20 x star days/highest among eligible; no early leave
+5 x (1 - early days/present days). Eligible: active, no absent day,
+no unresolved punch, attendance 90%+, at least 10 days present. Tie:
+more stars, fewer late days, more full days. Confirm another nominee
+with a note. Printable report and yearly history.
+Done when: a hand calculation for one employee matches.
+
+PHASE 7 - POLICY LIBRARY AND SCORECARD
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, dashboard module.
+Policies: number (SEC-HR-POL-00...), text, version, approval, review
+date, employee acknowledgements, print. Monthly scorecard out of 100:
+Regularity 25 (Phase 6 attendance score converted to 25), Discipline
+and teamwork 20, Safety 15, Quality and material care 15, Cleanliness
+and 5S 15, Electricity and resource saving 10; Kaizen bonus up to 15.
+Editable factors, weights, bands, grades A-D, checklists for
+Factory/Office/Field. A factor that does not apply is left out and
+the rest rescaled. Supervisor tick-sheet entry under 10 minutes a day
+(entered by admin). Evidence note for every deduction. Changes apply
+from a chosen month.
+Done when: closed months keep old weights.
+
+PHASE 8 - CONDUCT AND DISCIPLINE
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, scorecard module.
+Incidents Minor/Major/Gross; verbal advice, written warning, final
+warning, enquiry, decision; show-cause notice and reply; editable
+letters; warning expiry; grievances; appeals. Feeds Discipline 20.
+The same mistake must not reduce two factors. Scores decide rewards
+only and never cut salary by themselves. Sexual harassment complaints
+are not recorded here; they go only to the POSH Internal Committee.
+Done when: an expired warning no longer counts.
+
+PHASE 9 - SAFETY, 5S, ELECTRICITY
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, scorecard module.
+PPE matrix by job and issue register (free to employees), daily safety
+tick-sheet, near-miss and incident reports (reporting never lowers a
+score), zones with owners, random audit dates, before/after photos,
+switch-off checklist, monthly electricity units against production.
+Feeds Safety 15, 5S 15, Electricity 10. A serious violation removes
+that month's rewards.
+Done when: each factor score traces back to its records.
+
+PHASE 10 - QUALITY, KAIZEN, REWARDS
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, scorecard module.
+Rework/rejection and material waste with cause: employee, design,
+supplier or machine (only employee fault affects score). Kaizen idea
+form, 15-day review reminder, trial, proof of benefit, points (idea <
+accepted < implemented), team credit. Employee of the Month for
+Factory, Office, Field using the scorecard; quarterly and yearly
+awards, Best Idea, Safety Star, Cleanest Zone; reward amounts; appeals;
+combined score sheet export.
+Done when: a disqualified employee is not listed.
+
+PHASE 11 - PAYROLL CALCULATION
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, leave module.
+Salary structure with configurable earnings and deductions and
+effective dates; payable days; paid weekly off and holiday; half day
+= 0.5; OT off by default, rate multiple editable; advances and loans
+with instalments; arrears; manual adjustments with reason. Late rule:
+grace and "N late marks = X day" editable, OFF until HR confirms;
+show proposed deductions for approval. No automatic fines.
+Done when: a worked example for 3 employees matches.
+
+PHASE 12 - SALARY SLIPS, STATUTORY, INCENTIVES
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, payroll module.
+PF, ESIC, Professional Tax and other deductions from editable rate
+tables (blank until confirmed), salary register, salary slip print,
+bank transfer sheet, month lock, provisional warning when punches are
+unresolved. Incentives: winner and runner-up amounts, perfect
+attendance bonus, minimum attendance and days; a low score never
+reduces salary.
+Done when: totals of slips equal the register.
+
+PHASE 13 - RECRUITMENT AND ONBOARDING
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, employees module.
+Vacancies, job descriptions, manpower budget, candidates, interview
+stages and remarks, offer and appointment letters, joining checklist,
+missing-document alerts, probation and confirmation reminders, convert
+candidate to employee.
+Done when: a candidate becomes an employee without retyping.
+
+PHASE 14 - EXIT AND SETTLEMENT
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, employees and payroll
+modules.
+Resignation or termination, notice period, clearance checklist, asset
+return, full and final working sheet (manual lines allowed, gratuity
+formula editable and blank until confirmed), relieving and experience
+letters, exit interview, attrition report.
+Done when: an exited employee stops appearing in daily lists.
+
+PHASE 15 - TRAINING, ASSETS, NOTICES, REMINDERS
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, home module.
+Training calendar, attendance and feedback; asset and uniform issue
+register; notices in English, Hindi, Gujarati; insurance and document
+expiry reminders including Employees Compensation policy and claims;
+one "Pending actions" panel on the home screen.
+Done when: due items appear on the home screen.
+
+PHASE 16 - FINAL TEST AND USER GUIDE
+Attach: CORE_GUIDE.md, HANDOVER.md, index.html, plus only the files
+involved in any bug you found.
+Give an end-to-end test script, fix reported bugs, check backup and
+restore of every module, check empty, wrong and large data (130
+employees, 12 months), and write USER_GUIDE.html (daily, monthly,
+yearly routine).
+Done when: the test script passes on a second computer.

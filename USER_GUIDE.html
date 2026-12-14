@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sangam HRMS user guide</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1b2430}h2{margin-top:32px}li{margin:4px 0}</style>
+</head>
+<body>
+<h1>Sangam HRMS: user guide</h1>
+<p>Open <b>index.html</b> by double-clicking it, in Chrome or Edge. No internet or server is needed.
+Your data stays in that one browser on that one computer, so take backups. Do not use a private window and do not clear site data.</p>
+
+<h2>First-time setup</h2>
+<ol>
+<li><b>System &gt; Settings</b>: company name, address, logo, weekly off, grace minutes. Check the lists (departments, designations).</li>
+<li><b>Attendance &gt; Shifts</b>: add every shift ID used by the attendance machine. Then <b>Holidays</b>.</li>
+<li><b>Employees &gt; Employee list &gt; Import Excel</b>. Columns: Emp ID, Name, Shift, Department, Active, Start date, End date,
+Weekly off 1, Weekly off 2, Supervisor, Mobile. Emp ID must match the machine ID. Dates are DD-MM-YYYY.</li>
+<li>For 2nd and 4th Saturday or alternate-week offs, edit the employee and fill the Nth-weekday or Alternate-week fields.</li>
+<li><b>Leave &gt; Types</b> and <b>Opening balances</b>.</li>
+<li><b>Payroll &gt; Pay heads</b> and <b>Salary structure</b>. Statutory rates are blank until your CA or labour consultant confirms them.</li>
+</ol>
+
+<h2>Daily</h2>
+<ol>
+<li><b>Attendance &gt; Upload report</b>: choose the file, Preview, check unknown shifts and new employees, then Save.</li>
+<li><b>Review queue</b>: correct missing punches and absences, with an approver note. Use <b>Night shift close</b> after the next day's upload.</li>
+<li><b>Follow-up messages</b>: copy and send to employees or supervisors.</li>
+<li>Look at <b>Home &gt; Pending actions</b> and the <b>Dashboard</b>.</li>
+<li>Enter leave, safety faults and scorecard exceptions as they happen.</li>
+</ol>
+
+<h2>Weekly</h2>
+<ul><li><b>System &gt; Backup &amp; Restore &gt; Download backup</b>. Keep a copy on a pen drive or cloud folder.</li></ul>
+
+<h2>Month end</h2>
+<ol>
+<li>Clear the review queue and pending leave.</li>
+<li>Check <b>Monthly reports &gt; Monthly register</b>.</li>
+<li><b>Month lock</b>: lock the month.</li>
+<li><b>Attendance score &gt; Monthly score</b>: confirm the winner. <b>Scorecard &gt; Monthly scorecard</b>: close the month. Then <b>Rewards</b>.</li>
+<li><b>Payroll &gt; Payroll month</b>: check payslips, then approve. Print slips. <b>Salary &gt; Salary register</b> and <b>Bank sheet</b>.</li>
+<li>Take a backup.</li>
+</ol>
+
+<h2>Yearly</h2>
+<ol>
+<li>Add next year's holidays.</li>
+<li>Check leave carry forward and balances.</li>
+<li>Review policies, statutory rates and insurance expiry dates with your consultant.</li>
+<li>Print the winner history and take a year-end backup.</li>
+</ol>
+
+<h2>When someone joins or leaves</h2>
+<ul>
+<li>Joining: <b>Recruitment &gt; Candidates &gt; Make employee</b>, print letters from <b>Offer &amp; appointment letters</b>, tick <b>Joining &amp; documents</b>.</li>
+<li>Leaving: <b>Exit</b>. Approve the last month's payroll before completing the exit, or add unpaid salary to the settlement sheet.</li>
+</ul>
+
+<h2>Moving to another computer</h2>
+<p>Copy the whole SangamHRMS folder, open index.html there, and restore your latest backup file.</p>
+
+<h2>If something looks wrong</h2>
+<ul>
+<li>Attendance does not reflect a changed shift, holiday or weekly off: <b>Upload report &gt; Recalculate</b> for those dates.</li>
+<li>Cannot change a record: the month is locked, or payroll is approved.</li>
+<li>Excel buttons do nothing: the file lib/xlsx.full.min.js is missing.</li>
+</ul>
+</body>
+</html>
