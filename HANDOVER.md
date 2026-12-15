@@ -98,3 +98,10 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Best employee: unchanged. Rewards > Employee of the Month uses the Scorecard grade, attendance rules and the serious-safety block.
 - [HR TO CONFIRM] 5S points per person (3), blank-sheet size, 80% coverage rule, Sundays skipped, category short codes (S, SS, 5S, E).
 - Tests: `python3 tests/walkround_test.py` (browser, dummy data); `node tests/e2e.js` still passes.
+
+## Phase 18: modern navigation and global feature search
+- Added a global feature search in the top bar. It searches registered module screens and aliases (not employee records), opens the selected screen, supports arrow/Enter/Escape navigation, and Ctrl+K or / to focus.
+- Reworked the navigation icon system to use consistent compact glyphs and visual icon tiles, retaining existing menu groups and route definitions.
+- Updated the application shell, sidebar, active navigation, tiles, cards, buttons, form controls and search results with a responsive modern visual style.
+- Search and navigation are generated from the registered modules so newly added module screens are included automatically.
+- Automated browser coverage added for feature search and keyboard shortcut. Test with dummy data before normal rollout.
