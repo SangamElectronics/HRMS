@@ -1,0 +1,33 @@
+name: HRMS browser tests
+
+on:
+  push:
+    branches: [main, supabase-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser test tools
+        run: |
+          npm install --no-save playwright@1.55.0
+          python -m pip install playwright==1.55.0 openpyxl
+          npx playwright install --with-deps chromium
+      - name: Run existing HRMS end-to-end tests
+        run: node tests/e2e.js
+      - name: Run Phase 17 daily walk-round tests
+        run: python tests/walkround_test.py
