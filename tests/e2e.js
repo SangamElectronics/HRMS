@@ -20,6 +20,18 @@ function sheet(file, rows) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(() => { window.print = () => {}; localStorage.setItem('hrms.cloud.off', '1'); /* test the app in local mode */ });
   await page.goto(APP); await page.waitForSelector('#shell:not([hidden])');
+  /* Phase 18: global feature search and keyboard shortcut */
+  const finder = page.locator('#feature-search-input');
+  await finder.fill('salary'); await page.waitForTimeout(180);
+  const searchResults = page.locator('#feature-search-results .feature-result');
+  ok(await searchResults.count() > 0, 'P18 global search finds salary functions', await searchResults.count());
+  await searchResults.first().click(); await page.waitForTimeout(250);
+  const openedFeature = await page.evaluate(() => location.hash);
+  ok(openedFeature !== '#/home' && openedFeature.charAt(0) === '#', 'P18 selecting a result opens its feature', openedFeature);
+  await page.keyboard.press('Control+k');
+  ok(await finder.evaluate(el => document.activeElement === el), 'P18 Ctrl+K focuses feature search');
+  await page.keyboard.press('Escape'); await go('#/home');
+
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(400); };
   const run = (fn, arg) => page.evaluate(fn, arg);
 
