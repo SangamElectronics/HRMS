@@ -347,3 +347,34 @@ table.dt th { background:#fff0ec; }
   .home-category-items .tile { min-height:68px; }
 }
 
+
+/* Phase 21 - clearer, slightly larger company logo and brand text */
+#brand {
+  padding:18px 16px 16px;
+  background:#fff;
+  border-bottom:1px solid #ead8d5;
+}
+#brand img {
+  display:block;
+  width:auto;
+  max-width:100%;
+  max-height:72px;
+  object-fit:contain;
+  object-position:left center;
+  margin:0 0 10px;
+  padding:6px;
+  background:#fff;
+  border:1px solid #ece7e6;
+  border-radius:8px;
+}
+#brand .brand-name {
+  color:#321b19;
+  font-size:16px;
+  font-weight:750;
+  letter-spacing:.01em;
+}
+#brand .brand-sub {
+  color:#60413d;
+  font-size:12px;
+  font-weight:600;
+}
