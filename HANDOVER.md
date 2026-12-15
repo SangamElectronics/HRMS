@@ -83,14 +83,11 @@ statPick, statWage, statAmount, statCalc, r2, compute (wrapped), incCfg, attStat
   Not tested in a browser (syntax check only).
 ## Next
 HR to try with a real attendance report and employee sheet (never commit them), and report differences.
-
 ## Uniform discrepancy: `uniform.js` (after asset_issue.js)
 - Store `uniform_faults` {date, empCode, name, check, remarks}. List `uniformChecks`. Menu group Assets: Quick entry, Discrepancy log, Uniform holders.
 - Only employees holding company uniform on the date can be chosen: an unreturned (or returned later) Issue register row, item named in Settings > Uniform `uniform.items`, employee active. Otherwise save is refused. Duplicate (person, date, discrepancy) refused.
 - Score hook: `uniform.points` (1) off factor `uniform.factorName` ("Discipline and teamwork") per discrepancy. Do not also tick "Uniform and ID" in the Scorecard tick-sheet.
 - [HR TO CONFIRM] which items count as uniform (safety shoes excluded by default), points per discrepancy, factor, discrepancy list. Tested with a Node stub only, not in a browser.
-
-
 ## Phase 17: Daily walk-round (`walkround_rules, walkround_daily, walkround_tools, walkround`, after rewards.js)
 - Purpose: one person marks Safety, 5S and Electricity for ~130 staff by entering EXCEPTIONS only. No new scoring: entries go to stores the existing modules already read.
 - Store `walk_coverage` {key date|zone, date, month, zone, walker}: zones walked each day (so "no entry" = checked, fine). Zones come from Safety > Zones.
@@ -101,3 +98,10 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Best employee: unchanged. Rewards > Employee of the Month uses the Scorecard grade, attendance rules and the serious-safety block.
 - [HR TO CONFIRM] 5S points per person (3), blank-sheet size, 80% coverage rule, Sundays skipped, category short codes (S, SS, 5S, E).
 - Tests: `python3 tests/walkround_test.py` (browser, dummy data); `node tests/e2e.js` still passes.
+
+## Phase 18: modern navigation and global feature search
+- Added a global feature search in the top bar. It searches registered module screens and aliases (not employee records), opens the selected screen, supports arrow/Enter/Escape navigation, and Ctrl+K or / to focus.
+- Reworked the navigation icon system to use consistent compact glyphs and visual icon tiles, retaining existing menu groups and route definitions.
+- Updated the application shell, sidebar, active navigation, tiles, cards, buttons, form controls and search results with a responsive modern visual style.
+- Search and navigation are generated from the registered modules so newly added module screens are included automatically.
+- Automated browser coverage added for feature search and keyboard shortcut. Test with dummy data before normal rollout.
