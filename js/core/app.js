@@ -109,13 +109,27 @@
     var nav = document.getElementById('nav');
     nav.innerHTML = '';
     nav.appendChild(navLink({ href: '#/home', icon: '⌂', label: 'Home' }));
-    App.menuGroups().forEach(function (g) {
-      var heading = h('div', { class: 'nav-group' }, [
+    App.menuGroups().forEach(function (g, index) {
+      var section = h('section', { class: 'nav-category', 'data-category': g.name });
+      var heading = h('button', {
+        type: 'button', class: 'nav-group', 'aria-expanded': 'false',
+        'aria-controls': 'nav-category-items-' + index
+      }, [
         h('span', { class: 'nav-group-icon', 'aria-hidden': 'true', text: g.icon }),
-        h('span', { text: g.name })
+        h('span', { class: 'nav-group-label', text: g.name }),
+        h('span', { class: 'nav-group-count', text: String(g.items.length) }),
+        h('span', { class: 'nav-group-chevron', 'aria-hidden': 'true', text: '⌄' })
       ]);
-      nav.appendChild(heading);
-      g.items.forEach(function (it) { nav.appendChild(navLink(it)); });
+      var items = h('div', { class: 'nav-category-items', id: 'nav-category-items-' + index, hidden: true });
+      heading.addEventListener('click', function () {
+        var opening = items.hidden;
+        items.hidden = !opening;
+        heading.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      });
+      g.items.forEach(function (it) { items.appendChild(navLink(it)); });
+      section.appendChild(heading);
+      section.appendChild(items);
+      nav.appendChild(section);
     });
     App.initFeatureSearch();
   };
@@ -231,7 +245,17 @@
     document.getElementById('page-title').textContent = title;
     document.title = (HR.settings.get('company.name') || 'HRMS') + ' \u2013 ' + title;
     Array.prototype.forEach.call(document.querySelectorAll('#nav .nav-item'), function (a) {
-      a.classList.toggle('active', a.getAttribute('href') === r.href);
+      var active = a.getAttribute('href') === r.href;
+      a.classList.toggle('active', active);
+      if (active) {
+        var section = a.closest('.nav-category');
+        if (section) {
+          var items = section.querySelector('.nav-category-items');
+          var toggle = section.querySelector('.nav-group');
+          if (items) items.hidden = false;
+          if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+      }
     });
     box.innerHTML = '';
     document.getElementById('main').scrollTop = 0;
