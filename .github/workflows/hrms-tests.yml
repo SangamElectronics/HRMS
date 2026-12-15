@@ -10,19 +10,22 @@ permissions:
 
 jobs:
   browser-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install browser test tools
         run: |
-          npm install --no-save playwright
-          python -m pip install playwright openpyxl
+          npm install --no-save playwright@1.55.0
+          python -m pip install playwright==1.55.0 openpyxl
           npx playwright install --with-deps chromium
       - name: Existing HRMS end-to-end tests
         run: node tests/e2e.js
