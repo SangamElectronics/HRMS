@@ -128,6 +128,7 @@
     var input = wrap.querySelector('input'), results = wrap.querySelector('.feature-search-results');
     if (!input || !results) return;
     var features = [];
+    features.push({ href: '#/home', icon: '⌂', label: 'Home', title: 'Home', group: 'Start', moduleName: 'Home', aliases: 'home start dashboard overview' });
     App.menuGroups().forEach(function (g) { g.items.forEach(function (it) { features.push(it); }); });
     var active = -1, shown = [];
 
@@ -148,12 +149,12 @@
       }
       var ranked = features.map(function (it) {
         var hay = HR.util.norm([it.label, it.title, it.moduleName, it.group, it.aliases].join(' '));
-        var score = terms.reduce(function (sum, term) {
+        var complete = terms.every(function (term) { return hay.indexOf(term) >= 0; });
+        var score = complete ? terms.reduce(function (sum, term) {
           if (HR.util.norm(it.label).indexOf(term) === 0) return sum + 8;
           if (HR.util.norm(it.label).indexOf(term) >= 0) return sum + 5;
-          if (hay.indexOf(term) >= 0) return sum + 2;
-          return sum - 20;
-        }, 0);
+          return sum + 2;
+        }, 0) : -1;
         return { item: it, score: score };
       }).filter(function (x) { return x.score > 0; })
         .sort(function (a, b) { return b.score - a.score || HR.util.collator.compare(a.item.label, b.item.label); });
