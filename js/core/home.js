@@ -56,7 +56,7 @@
           type: 'button', class: 'home-category-toggle', 'aria-expanded': 'false',
           'aria-controls': 'home-category-items-' + index
         }, [
-          h('span', { class: 'home-category-icon', 'aria-hidden': 'true', text: HR.app.menuGroups()[index].icon }),
+          h('span', { class: 'home-category-icon', 'aria-hidden': 'true', text: g.icon }),
           h('span', { class: 'home-category-name', text: g.name }),
           h('span', { class: 'home-category-count', text: g.items.length + ' features' }),
           h('span', { class: 'home-category-chevron', 'aria-hidden': 'true', text: '⌄' })
