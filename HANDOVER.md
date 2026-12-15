@@ -83,3 +83,9 @@ statPick, statWage, statAmount, statCalc, r2, compute (wrapped), incCfg, attStat
   Not tested in a browser (syntax check only).
 ## Next
 HR to try with a real attendance report and employee sheet (never commit them), and report differences.
+
+## Uniform discrepancy: `uniform.js` (after asset_issue.js)
+- Store `uniform_faults` {date, empCode, name, check, remarks}. List `uniformChecks`. Menu group Assets: Quick entry, Discrepancy log, Uniform holders.
+- Only employees holding company uniform on the date can be chosen: an unreturned (or returned later) Issue register row, item named in Settings > Uniform `uniform.items`, employee active. Otherwise save is refused. Duplicate (person, date, discrepancy) refused.
+- Score hook: `uniform.points` (1) off factor `uniform.factorName` ("Discipline and teamwork") per discrepancy. Do not also tick "Uniform and ID" in the Scorecard tick-sheet.
+- [HR TO CONFIRM] which items count as uniform (safety shoes excluded by default), points per discrepancy, factor, discrepancy list. Tested with a Node stub only, not in a browser.
