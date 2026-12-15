@@ -45,7 +45,7 @@
       HR.app.menuGroups().forEach(function (g) {
         box.appendChild(h('h3', { class: 'sec', text: g.name }));
         box.appendChild(h('div', { class: 'tiles' }, g.items.map(function (it) {
-          return h('a', { class: 'tile', href: it.href }, [h('span', { text: it.icon }), h('span', { text: it.label })]);
+          return h('a', { class: 'tile', href: it.href }, [h('span', { class: 'feature-icon', 'aria-hidden': 'true', text: it.icon }), h('span', { text: it.label })]);
         })));
       });
 
