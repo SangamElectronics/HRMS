@@ -42,11 +42,33 @@
         });
       });
 
-      HR.app.menuGroups().forEach(function (g) {
-        box.appendChild(h('h3', { class: 'sec', text: g.name }));
-        box.appendChild(h('div', { class: 'tiles' }, g.items.map(function (it) {
-          return h('a', { class: 'tile', href: it.href }, [h('span', { class: 'feature-icon', 'aria-hidden': 'true', text: it.icon }), h('span', { text: it.label })]);
-        })));
+      HR.app.menuGroups().forEach(function (g, index) {
+        var section = h('section', { class: 'home-category' });
+        var content = h('div', { class: 'tiles home-category-items', id: 'home-category-items-' + index, hidden: true },
+          g.items.map(function (it) {
+            return h('a', { class: 'tile', href: it.href }, [
+              h('span', { class: 'feature-icon', 'aria-hidden': 'true', text: it.icon }),
+              h('span', { text: it.label })
+            ]);
+          })
+        );
+        var heading = h('button', {
+          type: 'button', class: 'home-category-toggle', 'aria-expanded': 'false',
+          'aria-controls': 'home-category-items-' + index
+        }, [
+          h('span', { class: 'home-category-icon', 'aria-hidden': 'true', text: HR.app.menuGroups()[index].icon }),
+          h('span', { class: 'home-category-name', text: g.name }),
+          h('span', { class: 'home-category-count', text: g.items.length + ' features' }),
+          h('span', { class: 'home-category-chevron', 'aria-hidden': 'true', text: '⌄' })
+        ]);
+        heading.addEventListener('click', function () {
+          var opening = content.hidden;
+          content.hidden = !opening;
+          heading.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        });
+        section.appendChild(heading);
+        section.appendChild(content);
+        box.appendChild(section);
       });
 
       var cards = h('div', { class: 'cards' });
