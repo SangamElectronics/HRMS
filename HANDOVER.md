@@ -105,3 +105,10 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Updated the application shell, sidebar, active navigation, tiles, cards, buttons, form controls and search results with a responsive modern visual style.
 - Search and navigation are generated from the registered modules so newly added module screens are included automatically.
 - Automated browser coverage added for feature search and keyboard shortcut. Test with dummy data before normal rollout.
+
+
+## Phase 19: red/coral theme and category navigation
+- Updated the visual theme to the supplied Sangam red (#CD1C18) and coral (#FFA896) reference.
+- Sidebar feature groups and Home feature categories are now expandable/collapsible; each category shows its registered features when opened.
+- Selecting a feature automatically expands its category in the sidebar. Global feature search remains available.
+- Existing module routes, data stores, and business logic are unchanged.
