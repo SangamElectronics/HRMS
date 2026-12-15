@@ -30,7 +30,7 @@ function sheet(file, rows) {
   ok(openedFeature !== '#/home' && openedFeature.charAt(0) === '#', 'P18 selecting a result opens its feature', openedFeature);
   await page.keyboard.press('Control+k');
   ok(await finder.evaluate(el => document.activeElement === el), 'P18 Ctrl+K focuses feature search');
-  await page.keyboard.press('Escape'); await go('#/home');
+  await page.keyboard.press('Escape'); await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(250);
 
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(400); };
   const run = (fn, arg) => page.evaluate(fn, arg);
