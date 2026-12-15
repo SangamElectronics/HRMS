@@ -219,7 +219,7 @@
   };
   /* Company logo and name at the top of the menu. Call again after Settings change. */
   App.refreshBrand = function () {
-    var S = HR.settings, logo = S.get('company.logo'), b = document.getElementById('brand');
+    var S = HR.settings, logo = S.get('company.logo') || 'assets/sun-power-logo.svg', b = document.getElementById('brand');
     b.innerHTML = '';
     if (logo) b.appendChild(h('img', { src: logo, alt: '' }));
     b.appendChild(h('div', { class: 'brand-name', text: S.get('company.name') || 'HR System' }));
