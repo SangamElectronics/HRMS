@@ -89,3 +89,15 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Only employees holding company uniform on the date can be chosen: an unreturned (or returned later) Issue register row, item named in Settings > Uniform `uniform.items`, employee active. Otherwise save is refused. Duplicate (person, date, discrepancy) refused.
 - Score hook: `uniform.points` (1) off factor `uniform.factorName` ("Discipline and teamwork") per discrepancy. Do not also tick "Uniform and ID" in the Scorecard tick-sheet.
 - [HR TO CONFIRM] which items count as uniform (safety shoes excluded by default), points per discrepancy, factor, discrepancy list. Tested with a Node stub only, not in a browser.
+
+
+## Phase 17: Daily walk-round (`walkround_rules, walkround_daily, walkround_tools, walkround`, after rewards.js)
+- Purpose: one person marks Safety, 5S and Electricity for ~130 staff by entering EXCEPTIONS only. No new scoring: entries go to stores the existing modules already read.
+- Store `walk_coverage` {key date|zone, date, month, zone, walker}: zones walked each day (so "no entry" = checked, fine). Zones come from Safety > Zones.
+- Routing: Safety fault / Serious safety -> `safety_faults`; Electricity left on -> `switch_checks` (result Left on, area needed); 5S (work area) -> `score_marks` (factor = Settings safety.factor5S, points = `walk.points5S`, default 3). Kaizen stays in the Kaizen module.
+- Screens: Daily walk-round (tick zones, add exception lines for one or many IDs, save once), Import exception sheet (Excel template for supervisors), Printable sheet (blank sheet + ID list), Coverage and month-end (zone coverage %, exception counts, check before closing the Scorecard).
+- Same person, date, category and item is never saved twice. A closed Scorecard month refuses new lines. Home: "Walk-round today" widget; Pending actions lists zones not walked.
+- Settings (group Daily walk-round): walk.points5S 3, walk.alertDays 3, walk.minCoveragePct 80, walk.sheetRows 25, walk.skipSunday Yes. Functions: HR.walk (cat, parseWho, items, check, save, forDate, zones, walked, workDays, coverage, stats).
+- Best employee: unchanged. Rewards > Employee of the Month uses the Scorecard grade, attendance rules and the serious-safety block.
+- [HR TO CONFIRM] 5S points per person (3), blank-sheet size, 80% coverage rule, Sundays skipped, category short codes (S, SS, 5S, E).
+- Tests: `python3 tests/walkround_test.py` (browser, dummy data); `node tests/e2e.js` still passes.
