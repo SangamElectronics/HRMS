@@ -112,3 +112,14 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Sidebar feature groups and Home feature categories are now expandable/collapsible; each category shows its registered features when opened.
 - Selecting a feature automatically expands its category in the sidebar. Global feature search remains available.
 - Existing module routes, data stores, and business logic are unchanged.
+
+ 
+## Phase 23: Attendance Star rules (replaces the older rules where they differed)
+- Checked against Attendance_Star.xlsm (October 2026, 129 employees, 3,999 rows) with dummy-free local scripts; the workbook is not in the repo.
+- `eom_rules.js` daily star: rank by arrival offset (IN - shift start, early counted at most `eom.earlyCap` minutes), tie = more work beyond the shift full-day minimum; rank = 1 + people strictly better; rank <= `eom.starCount` gets a star. Before: early credit only, so 09:01 and 09:03 tied.
+- `eom_rules.js` monthly: work on a weekly off or holiday is counted by what was worked (full / half / short) and in expected days; only no-punch off days count as weekly off / holiday. Total = unrounded points added, rounded once to 2 decimals.
+- `attendance_rules.js`: late and early-out are no longer waived on weekly offs; only a WAIVE holiday waives them. Recalculate saved attendance (Upload > Recalculate) to apply this to old records.
+- Result for October: status counts match the workbook (half 224, short 68, weekly off 419, no punch 495, incomplete 26); 31 Oct: 129 counted, 115 with IN, 104 full, 7 half, 2 short, 2 incomplete, 14 no punch, 64 late, 39 early, 6 stars (F121, B027, B009, A004, A001, A020 tied at rank 5); 43 eligible; rank 1 A026 90.15. 127 of 129 employees match on every count and score.
+- Known difference kept on purpose: two rows (A012 and B023, 01-10 IN 09:00, OUT next day) are NEXT_DAY_REVIEW here. The workbook ignores the OUT date and counts them FULL_DAY (work shown as 24 h less than the machine). Resolve them in the Review queue; then those two employees match too. [HR TO CONFIRM] whether to copy the workbook instead.
+- Tests: `node tests/attendance_star_rules_test.js` (dummy data); `node tests/compare_with_workbook.js <workbook> <YYYY-MM>` compares any saved Attendance_Star.xlsm with the HRMS (reads the file, stores nothing).
+- Payroll, incentives and the register read the same status, late and early fields, so they now follow these rules. Not tested in a browser.
