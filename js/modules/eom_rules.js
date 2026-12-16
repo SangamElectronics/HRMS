@@ -37,7 +37,7 @@
   }
 
   /* ---------- daily star ----------
-     recs = attendance records of ONE date. Returns stars with rank (ties share a rank and are all kept). */
+     recs = attendance records of ONE date. Returns stars with rank (ties share a rank and are all kept). Rule from Attendance Star. */
   E.dailyStars = function (recs, d, o) {
     var c = [];
     recs.forEach(function (r) {
@@ -46,20 +46,21 @@
       if (emp && emp.active === false) { return; }
       if (r.statusOverride || r.status !== 'FULL_DAY' || !shift || blank(r.inTime)) { return; }
       if (E.offType(r.date, r, d, emp) || E.late(r) || E.early(r)) { return; }
-      var inAbs = ((r.inDate || r.date) > r.date ? 1440 : 0) + A.toMin(r.inTime);
+      var inAbs = ((r.inDate || r.date) > r.date ? 1440 : 0) + A.toMin(r.inTime), startMin = A.toMin(shift.start);
+      /* Attendance Star rule: arrival offset = IN - shift start, never counted more than `cap` minutes early.
+         Smaller offset ranks first; a tie goes to more work beyond the full-day minimum. */
       c.push({ date: r.date, empCode: code, name: r.name, department: r.department || (emp && emp.department) || '',
         shift: r.shift, inTime: r.inTime, outTime: r.outTime, workMin: Number(r.workMin) || 0,
-        credit: Math.min(o.cap, Math.max(0, A.toMin(shift.start) - inAbs)) });
+        offset: Math.max(inAbs - startMin, -o.cap), extra: (Number(r.workMin) || 0) - (Number(shift.fullMin) || 0),
+        credit: Math.min(o.cap, Math.max(0, startMin - inAbs)) });
     });
-    c.sort(function (a, b) {
-      return (b.credit - a.credit) || (b.workMin - a.workMin) || (a.empCode < b.empCode ? -1 : a.empCode > b.empCode ? 1 : 0);
-    });
-    var cut = c.length >= o.top ? c[o.top - 1] : null, out = [];
+    function better(x, y) { return x.offset < y.offset || (x.offset === y.offset && x.extra > y.extra); }
+    var out = [];
     c.forEach(function (x) {
-      if (cut && !(x.credit > cut.credit || (x.credit === cut.credit && x.workMin >= cut.workMin))) { return; }
-      x.rank = 1 + c.filter(function (y) { return y.credit > x.credit || (y.credit === x.credit && y.workMin > x.workMin); }).length;
-      out.push(x);
+      x.rank = 1 + c.filter(function (y) { return better(y, x); }).length;
+      if (x.rank <= o.top) { out.push(x); }
     });
+    out.sort(function (a, b) { return (a.rank - b.rank) || (a.empCode < b.empCode ? -1 : a.empCode > b.empCode ? 1 : 0); });
     return out;
   };
 
@@ -130,7 +131,7 @@
         if (k === 'NA') { m.beforeJoin++; return; }
         if (rec) { perDay[i].push(rec); }
         if (k === 'LEAVE') { m.leave += c.leave && L.yes(c.leave.half) ? 0.5 : 1; return; }
-        off = k === 'HOLIDAY' || k === 'WEEKLY_OFF' ? k : E.offType(c.date, rec, d, x.emp);
+        off = k === 'HOLIDAY' || k === 'WEEKLY_OFF' ? k : ''; /* Attendance Star: work on an off day is counted by what was worked */
         if (off === 'HOLIDAY') { m.holiday++; return; }
         if (off === 'WEEKLY_OFF') { m.weeklyOff++; return; }
         if (k === 'NONE') { m.noRecord++; return; }
@@ -169,7 +170,10 @@
       m.pFull = r2(m.expected > 0 ? o.wFull * m.full / m.expected : 0);
       m.pStar = r2(maxStars > 0 ? o.wStar * Math.min(1, m.stars / maxStars) : 0);
       m.pEarly = r2(m.present > 0 ? o.wEarly * (1 - m.earlyDays / m.present) : 0);
-      m.total = r2(m.pAtt + m.pPun + m.pFull + m.pStar + m.pEarly);
+      /* Attendance Star: add the unrounded points, round the total once to 2 decimals */
+      m.total = r2((m.expected > 0 ? o.wAtt * m.credit / m.expected + o.wFull * m.full / m.expected : 0) +
+        (m.inDays > 0 ? o.wPun * m.onTime / m.inDays : 0) + (maxStars > 0 ? o.wStar * Math.min(1, m.stars / maxStars) : 0) +
+        (m.present > 0 ? o.wEarly * (1 - m.earlyDays / m.present) : 0));
     });
     function better(a, c) { // tie order: score, more stars, fewer late days, more full days
       return (c.total - a.total) || (c.stars - a.stars) || (a.lateDays - c.lateDays) || (c.full - a.full);
