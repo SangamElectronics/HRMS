@@ -107,7 +107,7 @@
       }
       var lateGrace = numOr(shift.lateGrace, numOr(S.get('attendance.lateGrace'), 0));
       var earlyGrace = numOr(shift.earlyGrace, numOr(S.get('attendance.earlyGrace'), 0));
-      var waived = !!offDay || !!(hol && hol.type === 'WAIVE');
+      var waived = !!(hol && hol.type === 'WAIVE'); /* Attendance Star: only a WAIVE holiday waives late / early-out */
       if (hasIn) { rawLate = Math.max(0, inAbs - start); lateMin = !waived && rawLate > lateGrace ? rawLate : 0; }
       if (hasOut) { rawEarly = Math.max(0, end - outAbs); earlyMin = !waived && rawEarly > earlyGrace ? rawEarly : 0; }
 
