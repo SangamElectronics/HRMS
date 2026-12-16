@@ -112,3 +112,11 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Sidebar feature groups and Home feature categories are now expandable/collapsible; each category shows its registered features when opened.
 - Selecting a feature automatically expands its category in the sidebar. Global feature search remains available.
 - Existing module routes, data stores, and business logic are unchanged.
+
+
+## Phase 23: Attendance Star rules
+- Daily stars rank by arrival offset (IN - shift start), with early arrival capped by eom.earlyCap; ties go to more work beyond the full-day minimum; rank <= eom.starCount receives a star.
+- Work on weekly offs and holidays is counted by the worked status. No-punch off days remain weekly offs / holidays. Monthly total adds unrounded components and rounds once to 2 decimals.
+- Late and early-out are no longer waived on weekly offs; only a WAIVE holiday waives them. Recalculate saved attendance (Upload > Recalculate) to apply this to old records.
+- October 2026 workbook comparison: 127/129 employees match; two next-day OUT rows remain NEXT_DAY_REVIEW for manual review. See tests/compare_with_workbook.js.
+- Tests: node tests/attendance_star_rules_test.js and node tests/compare_with_workbook.js <workbook> <YYYY-MM>. Not browser-tested.
