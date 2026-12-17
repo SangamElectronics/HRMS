@@ -1,7 +1,8 @@
 /* Core: cloud sync with Supabase (login, save-through, reconcile). Plain fetch, no library, works offline.
    IndexedDB stays the working copy. Every change is saved locally AND queued in the "_outbox" store in the SAME
    transaction, then pushed to Supabase table hrms_records. At sign-in the app reconciles local and cloud data:
-   a record missing on one side is copied, otherwise the newer change wins. Nothing is ever deleted. */
+   a record missing on one side is copied, otherwise the newer change wins. Attendance deletions use cloud tombstones
+   so another browser cannot resurrect a permanently removed attendance row. */
 (function () {
   'use strict';
   var D = HR.db, C = HR.cloud = {}, CFG = window.HR_CLOUD || null;
