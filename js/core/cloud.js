@@ -123,6 +123,13 @@
               return r;
             };
           }
+          if (p === 'delete') {
+            return function (key) {
+              var r = t.delete(key);
+              os(OUT).put({ k: name + '|' + sid(key), store: name, key: key, op: 'delete', n: Date.now() + Math.random() });
+              return r;
+            };
+          }
           return typeof v === 'function' ? v.bind(t) : v;
         } });
       }
@@ -169,6 +176,13 @@
       var rows = [], sent = [];
       entries.forEach(function (e, i) {
         var rec = recs[i];
+        if (e.op === 'delete') {
+          var now = Date.now();
+          rows.push({ owner_id: session.uid, store_name: e.store, record_id: sid(e.key),
+            data: { _deleted: true, deleted_at: iso(now) }, updated_at: iso(now) });
+          sent.push(e);
+          return;
+        }
         if (!rec) { sent.push(e); return; }
         rows.push({ owner_id: session.uid, store_name: e.store, record_id: sid(e.key), data: rec, updated_at: iso(ts(e.store, rec)) });
         sent.push(e);
@@ -203,9 +217,10 @@
   }
 
   C.sync = function () {
-    var names = D.stores().filter(function (n) { return !NOSYNC[n]; }), local = {}, cloud, report = { pulled: 0, pushed: 0, same: 0, conflicts: 0 };
-    return Promise.all([fetchAll(), Promise.all(names.map(function (n) { return D.getAll(n).then(function (rows) { local[n] = rows; }); }))]).then(function (res) {
+    var names = D.stores().filter(function (n) { return !NOSYNC[n]; }), local = {}, cloud, pendingDeletes = {}, report = { pulled: 0, pushed: 0, same: 0, conflicts: 0 };
+    return Promise.all([fetchAll(), D.getAll(OUT), Promise.all(names.map(function (n) { return D.getAll(n).then(function (rows) { local[n] = rows; }); }))]).then(function (res) {
       cloud = res[0];
+      res[1].forEach(function (e) { if (e.op === 'delete') pendingDeletes[e.store + '|' + sid(e.key)] = true; });
       var localCount = 0; names.forEach(function (n) { localCount += local[n].length; });
       var linked = null; try { linked = localStorage.getItem(LINK); } catch (e) { /* ignore */ }
       if (cloud.length && localCount && linked !== session.uid) {
@@ -214,11 +229,14 @@
         if (!go) { saveSession(null); location.reload(); return new Promise(function () { /* page reloads */ }); }
       }
       var byKey = {}; names.forEach(function (n) { var kp = D.keyPathOf(n); byKey[n] = {}; local[n].forEach(function (r) { byKey[n][sid(r[kp])] = r; }); });
-      var toLocal = [], toCloud = [], seen = {};
+      var toLocal = [], toDelete = [], toCloud = [], seen = {};
       cloud.forEach(function (row) {
         var s = row.store_name; if (!byKey[s]) return;
-        seen[s + '|' + row.record_id] = 1;
+        var key = s + '|' + row.record_id;
+        seen[key] = 1;
+        if (pendingDeletes[key]) return;
         var lr = byKey[s][row.record_id], cr = row.data;
+        if (cr && cr._deleted === true) { if (lr) toDelete.push([s, row.record_id]); return; }
         if (!lr) { toLocal.push([s, cr]); return; }
         var lt = ts(s, lr), ct = ts(s, cr);
         if (ct > lt) toLocal.push([s, cr]);
@@ -227,11 +245,12 @@
         else report.same++;
       });
       names.forEach(function (n) { var kp = D.keyPathOf(n); local[n].forEach(function (r) { if (!seen[n + '|' + sid(r[kp])]) toCloud.push([n, r]); }); });
-      report.pulled = toLocal.length; report.pushed = toCloud.length;
-      if (!toLocal.length && !toCloud.length) return null;
-      var touched = {}; toLocal.concat(toCloud).forEach(function (x) { touched[x[0]] = 1; });
+      report.pulled = toLocal.length + toDelete.length; report.pushed = toCloud.length;
+      if (!toLocal.length && !toDelete.length && !toCloud.length) return null;
+      var touched = {}; toLocal.concat(toDelete).concat(toCloud).forEach(function (x) { touched[x[0]] = 1; });
       return rawTransact(Object.keys(touched).concat([OUT]), function (os) {
         toLocal.forEach(function (x) { os(x[0]).put(x[1]); });
+        toDelete.forEach(function (x) { os(x[0]).delete(isNaN(Number(x[1])) ? x[1] : Number(x[1])); });
         toCloud.forEach(function (x) { var kp = D.keyPathOf(x[0]); os(OUT).put({ k: x[0] + '|' + sid(x[1][kp]), store: x[0], key: x[1][kp], n: Date.now() + Math.random() }); });
       });
     }).then(function () {
