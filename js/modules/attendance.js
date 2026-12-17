@@ -76,12 +76,51 @@
     note: 'Editing a record marks it as corrected by HR. A new upload will not overwrite it unless you ask.'
   });
 
+  function renderDeleteRange(container) {
+    var from = h('input', {}), to = h('input', {}), result = h('div', {}, []);
+    from.type = 'date'; to.type = 'date';
+    var panel = h('section', { class: 'card', style: 'margin-top:22px;border:1px solid #d9a0a0' }, [
+      h('h3', { text: 'Permanently delete attendance by date range' }),
+      h('p', { class: 'hint', text: 'Removes every saved attendance record whose attendance date falls within the selected range, including inactive records. This cannot be undone from the HRMS. Take a backup first.' }),
+      h('p', {}, ['From ', from, ' To ', to]),
+      h('button', { class: 'btn', text: 'Preview records to delete', onClick: function () {
+        if (!from.value || !to.value || from.value > to.value) { HR.ui.toast('Choose a valid deletion date range.', 'err'); return; }
+        result.innerHTML = 'Checking records…';
+        HR.data.all(STORE).then(function (all) {
+          var rows = all.filter(function (r) { return r.date >= from.value && r.date <= to.value; });
+          result.innerHTML = '';
+          result.appendChild(h('p', { text: rows.length + ' attendance record(s) found from ' + U.fmtDate(from.value) + ' to ' + U.fmtDate(to.value) + '.' }));
+          if (!rows.length) return;
+          result.appendChild(h('button', { class: 'btn danger', text: 'Delete ' + rows.length + ' records permanently', onClick: function () {
+            HR.ui.confirm({ title: 'Permanently delete attendance?', danger: true, askReason: true,
+              confirmLabel: 'Delete permanently',
+              message: 'Permanently remove ' + rows.length + ' attendance record(s) dated ' + U.fmtDate(from.value) +
+                ' through ' + U.fmtDate(to.value) + '? Approved payroll and locked months are protected. Take a backup first.' })
+              .then(function (confirm) {
+                if (!confirm || !confirm.ok) return;
+                if (blank(confirm.reason)) { HR.ui.toast('Please enter a deletion reason.', 'err'); return; }
+                return HR.data.deleteMany(STORE, rows, { reason: confirm.reason,
+                  label: function (r) { return r.empCode + ' ' + U.fmtDate(r.date); } }).then(function (n) {
+                  HR.ui.toast(n + ' attendance record(s) permanently deleted.');
+                  result.innerHTML = '';
+                  result.appendChild(h('p', { text: n + ' record(s) permanently deleted. Cloud synchronization is queued where enabled.' }));
+                });
+              }).catch(function (e) { HR.ui.toast('Deletion failed: ' + e.message, 'err'); });
+          } }));
+        }).catch(function (e) { result.innerHTML = ''; HR.ui.toast('Could not prepare deletion: ' + e.message, 'err'); });
+      } }),
+      result
+    ]);
+    container.appendChild(panel);
+  }
+
   function renderRegister(container) {
     Promise.all([A.context(), HR.data.all('employees')]).then(function (res) {
       ctx = res[0];
       emps = {};
       res[1].forEach(function (e) { emps[String(e.empCode).toUpperCase()] = e; });
       register.render(container);
+      renderDeleteRange(container);
     }).catch(function (e) { HR.ui.toast('Could not open attendance: ' + e.message, 'err'); });
   }
 
