@@ -123,3 +123,11 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Known difference kept on purpose: two rows (A012 and B023, 01-10 IN 09:00, OUT next day) are NEXT_DAY_REVIEW here. The workbook ignores the OUT date and counts them FULL_DAY (work shown as 24 h less than the machine). Resolve them in the Review queue; then those two employees match too. [HR TO CONFIRM] whether to copy the workbook instead.
 - Tests: `node tests/attendance_star_rules_test.js` (dummy data); `node tests/compare_with_workbook.js <workbook> <YYYY-MM>` compares any saved Attendance_Star.xlsm with the HRMS (reads the file, stores nothing).
 - Payroll, incentives and the register read the same status, late and early fields, so they now follow these rules. Not tested in a browser.
+
+
+## Attendance range deletion (added on supabase-migration)
+- Attendance Register includes a permanent delete-by-date-range panel. Preview shows the number of records in the inclusive date range; confirmation requires a reason.
+- The operation deletes all matching attendance rows (including inactive rows) from local IndexedDB and records a minimal audit entry (employee code, attendance date and reason; punch details are not copied into the audit log).
+- Deletion is blocked if any affected month is locked or has an Approved payroll run. Unlock the month / reopen payroll first.
+- Supabase sync writes a minimal `_deleted` tombstone for the attendance record ID, replacing the attendance payload. Other browsers apply the tombstone locally, preventing deleted attendance from being restored by reconciliation. The tombstone metadata remains in `hrms_records` to preserve deletion state across devices; the attendance content is removed.
+- Take a backup before using permanent deletion. Test with dummy data first; no production attendance has been deleted by this code change.
