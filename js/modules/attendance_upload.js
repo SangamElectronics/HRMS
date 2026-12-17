@@ -273,7 +273,7 @@
                 var months = {};
                 list.forEach(function (r) { months[r.date.slice(0, 7)] = true; });
                 var monthList = Object.keys(months);
-                Promise.all([D.all('pay_runs'), L.lockedMonths()]).then(function (checks) {
+                Promise.all([HR.data.all('pay_runs'), L.lockedMonths()]).then(function (checks) {
                   var approved = {};
                   checks[0].forEach(function (r) { if (r.active !== false && r.status === 'Approved') approved[r.month] = true; });
                   var paid = monthList.filter(function (m) { return approved[m]; });
