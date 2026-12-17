@@ -253,8 +253,7 @@
       h('p', {}, [h('label', {}, [over, ' Also overwrite records corrected by HR'])]),
       h('p', {}, ['Recalculate saved records (after changing shifts or holidays): From ', from, ' To ', to, ' ',
         h('button', { class: 'btn', text: 'Recalculate', onClick: recalc })]),
-      result,
-)
+      result
     ]));
   }
 
