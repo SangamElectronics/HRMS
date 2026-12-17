@@ -211,9 +211,6 @@
     var over = h('input', {}); over.type = 'checkbox';
     var from = h('input', {}); from.type = 'date';
     var to = h('input', {}); to.type = 'date';
-    var delFrom = h('input', {}); delFrom.type = 'date';
-    var delTo = h('input', {}); delTo.type = 'date';
-    var deletePreview = h('div', {}, []);
 
     function fail(e) { result.innerHTML = ''; result.appendChild(h('p', { text: e.message })); HR.ui.toast(e.message, 'err'); }
 
@@ -257,51 +254,7 @@
       h('p', {}, ['Recalculate saved records (after changing shifts or holidays): From ', from, ' To ', to, ' ',
         h('button', { class: 'btn', text: 'Recalculate', onClick: recalc })]),
       result,
-      h('section', { class: 'card', style: 'margin-top:22px;border:1px solid #d9a0a0' }, [
-        h('h3', { text: 'Permanently delete attendance by date range' }),
-        h('p', { class: 'hint', text: 'This removes every saved attendance record whose attendance date falls within the selected range, including inactive records. This action cannot be undone from the HRMS. Take a backup first.' }),
-        h('p', {}, ['From ', delFrom, ' To ', delTo]),
-        h('button', { class: 'btn', text: 'Preview records to delete', onClick: function () {
-          if (!delFrom.value || !delTo.value || delFrom.value > delTo.value) { HR.ui.toast('Choose a valid deletion date range.', 'err'); return; }
-          deletePreview.innerHTML = 'Checking records…';
-          HR.data.all(STORE).then(function (all) {
-            var list = all.filter(function (r) { return r.date >= delFrom.value && r.date <= delTo.value; });
-            deletePreview.innerHTML = '';
-            deletePreview.appendChild(h('p', { text: list.length + ' attendance record(s) found from ' + U.fmtDate(delFrom.value) + ' to ' + U.fmtDate(delTo.value) + '.' }));
-            if (list.length) {
-              deletePreview.appendChild(h('button', { class: 'btn danger', text: 'Delete ' + list.length + ' records permanently', onClick: function () {
-                var months = {};
-                list.forEach(function (r) { months[r.date.slice(0, 7)] = true; });
-                var monthList = Object.keys(months);
-                Promise.all([HR.data.all('pay_runs'), L.lockedMonths()]).then(function (checks) {
-                  var approved = {};
-                  checks[0].forEach(function (r) { if (r.active !== false && r.status === 'Approved') approved[r.month] = true; });
-                  var paid = monthList.filter(function (m) { return approved[m]; });
-                  if (paid.length) throw new Error('Payroll is approved for ' + paid.join(', ') + '. Reopen payroll before deleting attendance.');
-                  return L.guard ? L.guard(STORE, list) : Promise.resolve();
-                }).then(function () {
-                  return HR.ui.confirm({ title: 'Permanently delete attendance?', danger: true, askReason: true,
-                    confirmLabel: 'Delete permanently',
-                    message: 'You are about to permanently remove ' + list.length + ' attendance record(s) dated ' +
-                      U.fmtDate(delFrom.value) + ' through ' + U.fmtDate(delTo.value) +
-                      '. Approved payroll and locked months are protected. A backup is strongly recommended.' });
-                }).then(function (r) {
-                  if (!r || !r.ok) return;
-                  if (blank(r.reason)) { HR.ui.toast('Please enter a deletion reason.', 'err'); return; }
-                  var btn = deletePreview.querySelector('button'); if (btn) btn.disabled = true;
-                  return HR.data.deleteMany(STORE, list, { reason: r.reason,
-                    label: function (x) { return x.empCode + ' ' + U.fmtDate(x.date); } }).then(function (n) {
-                    HR.ui.toast(n + ' attendance record(s) permanently deleted.');
-                    deletePreview.innerHTML = '';
-                    deletePreview.appendChild(h('p', { text: n + ' record(s) permanently deleted. Cloud synchronization is queued where enabled.' }));
-                  });
-                });
-              } }));
-            }
-          }).catch(function (e) { deletePreview.innerHTML = ''; HR.ui.toast('Could not prepare deletion: ' + e.message, 'err'); });
-        } }),
-        deletePreview
-      ])
+)
     ]));
   }
 
