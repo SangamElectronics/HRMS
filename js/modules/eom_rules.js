@@ -47,6 +47,7 @@
       if (r.statusOverride || r.status !== 'FULL_DAY' || !shift || blank(r.inTime)) { return; }
       if (E.offType(r.date, r, d, emp) || E.late(r) || E.early(r)) { return; }
       var inAbs = ((r.inDate || r.date) > r.date ? 1440 : 0) + A.toMin(r.inTime), startMin = A.toMin(shift.start);
+      /* Arrival offset: IN - shift start, capped at `cap` minutes early; tie = more work beyond full-day minimum. */
       /* Attendance Star rule: arrival offset = IN - shift start, never counted more than `cap` minutes early.
          Smaller offset ranks first; a tie goes to more work beyond the full-day minimum. */
       c.push({ date: r.date, empCode: code, name: r.name, department: r.department || (emp && emp.department) || '',
@@ -131,6 +132,7 @@
         if (k === 'NA') { m.beforeJoin++; return; }
         if (rec) { perDay[i].push(rec); }
         if (k === 'LEAVE') { m.leave += c.leave && L.yes(c.leave.half) ? 0.5 : 1; return; }
+        off = k === 'HOLIDAY' || k === 'WEEKLY_OFF' ? k : ''; /* Work on an off day is counted by what was worked. */
         off = k === 'HOLIDAY' || k === 'WEEKLY_OFF' ? k : ''; /* Attendance Star: work on an off day is counted by what was worked */
         if (off === 'HOLIDAY') { m.holiday++; return; }
         if (off === 'WEEKLY_OFF') { m.weeklyOff++; return; }
@@ -170,6 +172,7 @@
       m.pFull = r2(m.expected > 0 ? o.wFull * m.full / m.expected : 0);
       m.pStar = r2(maxStars > 0 ? o.wStar * Math.min(1, m.stars / maxStars) : 0);
       m.pEarly = r2(m.present > 0 ? o.wEarly * (1 - m.earlyDays / m.present) : 0);
+      /* Add unrounded components and round the total once to 2 decimals. */
       /* Attendance Star: add the unrounded points, round the total once to 2 decimals */
       m.total = r2((m.expected > 0 ? o.wAtt * m.credit / m.expected + o.wFull * m.full / m.expected : 0) +
         (m.inDays > 0 ? o.wPun * m.onTime / m.inDays : 0) + (maxStars > 0 ? o.wStar * Math.min(1, m.stars / maxStars) : 0) +
