@@ -348,6 +348,9 @@ table.dt th { background:#fff0ec; }
 }
 
 
+/* Remove company logo from sidebar branding. */
+#brand img { display: none !important; }
+
 /* Phase 21 - clearer, slightly larger company logo and brand text */
 #brand {
   padding:18px 16px 16px;
