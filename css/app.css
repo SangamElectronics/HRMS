@@ -381,3 +381,20 @@ table.dt th { background:#fff0ec; }
   font-size:12px;
   font-weight:600;
 }
+
+
+/* Independent creator credit */
+#creator-note {
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  margin: 8px 30px 22px; padding: 13px 18px;
+  border: 1px solid rgba(185, 28, 28, .14); border-radius: 14px;
+  background: linear-gradient(110deg, rgba(255,255,255,.96), rgba(255,239,236,.92));
+  color: #78615f; font-size: 12px; letter-spacing: .025em;
+}
+#creator-note .creator-note-mark {
+  display:grid; place-items:center; width:25px; height:25px; border-radius:50%;
+  background:#b91c1c; color:#fff; font-size:14px;
+}
+#creator-note .creator-note-label { color:#806e6c; }
+#creator-note strong { color:#a71919; font-size:13px; letter-spacing:.02em; }
+@media(max-width:980px) { #creator-note { margin: 8px 14px 18px; flex-wrap:wrap; } }
