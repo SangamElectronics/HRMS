@@ -82,4 +82,31 @@
       };
     });
   };
+
+  /* Permanent deletion. The old record is retained only in the audit log. */
+  Dt.deleteMany = function (store, rows, opt) {
+    opt = opt || {};
+    if (store !== 'attendance') return Promise.reject(new Error('Permanent deletion is restricted to attendance records.'));
+    rows = rows || [];
+    if (!rows.length) return Promise.resolve(0);
+    return D.transact([store, 'audit'], function (os, setResult, fail) {
+      var left = rows.length, removed = 0;
+      rows.forEach(function (row) {
+        var g = os(store).get(row.id);
+        g.onsuccess = function () {
+          var old = g.result;
+          if (!old) { if (--left === 0) setResult(removed); return; }
+          os(store).delete(old.id);
+          os('audit').add(A.entry({
+            action: 'delete', store: store, recordId: old.id,
+            label: opt.label ? opt.label(old) : defaultLabel(old),
+            oldValue: A.diff(old, null).old, newValue: null,
+            reason: opt.reason || 'Permanent attendance deletion'
+          }));
+          removed++;
+          if (--left === 0) setResult(removed);
+        };
+      });
+    });
+  };
 })();
