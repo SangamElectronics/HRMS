@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var U = HR.util, A = HR.attendance;
+  var U = HR.util, h = HR.h, A = HR.attendance;
   var STORE = 'attendance';
   var blank = A.blank;
   var ctx = { shifts: {}, holidays: {} }, emps = {};
