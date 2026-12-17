@@ -12,7 +12,7 @@
 
   /* Company header + title block. */
   P.header = function (title, subtitle) {
-    var S = HR.settings, logo = S.get('company.logo');
+    var S = HR.settings, logo = 'assets/sun-power-logo.svg';
     return h('div', { class: 'pr-head' }, [
       h('div', { class: 'pr-company' }, [
         logo ? h('img', { src: logo, alt: '' }) : null,
