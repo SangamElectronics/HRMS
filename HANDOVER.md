@@ -138,3 +138,12 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Deletion is blocked if any affected month is locked or has an Approved payroll run. Unlock the month / reopen payroll first.
 - Supabase sync writes a minimal `_deleted` tombstone for the attendance record ID, replacing the attendance payload. Other browsers apply the tombstone locally, preventing deleted attendance from being restored by reconciliation. The tombstone metadata remains in `hrms_records` to preserve deletion state across devices; the attendance content is removed.
 - Take a backup before using permanent deletion. Test with dummy data first; no production attendance has been deleted by this code change.
+
+
+## Attendance Star workbook parity module (Phase 16)
+- Added `js/modules/attendance_star_parity.js`, loaded after all attendance, leave, register, Employee of the Month, rewards and payroll dependencies, immediately before `core/boot.js`.
+- Adds the workbook's data-check panel, month-end closing checklist, history/archive, year/quarter/custom rollups, employee trends, punctuality and discipline lists, department dashboard, weekly star recognition, attendance-based payroll inputs/CSV, settings and troubleshooting.
+- Registers stores `astar_close`, `astar_history` and `astar_eom`; no existing stores are replaced. Existing Attendance Star scoring is extended through `HR.eom`.
+- Compatibility repair: archive removal uses audited deactivation because the HRMS data layer restricts permanent deletion to attendance. Re-archiving reuses inactive archive rows so the unique IndexedDB keys remain valid.
+- New module is integrated on `main` only. The Supabase migration branch has not been changed; transfer after review/approval.
+- Validation so far: JavaScript syntax check passed locally; browser workflow and real-data parity tests remain to be run with dummy data before production use.
