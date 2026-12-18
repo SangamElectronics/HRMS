@@ -997,7 +997,8 @@
             [h('tr', {}, ['Item', 'Answer', 'Live value', 'What to do'].map(function (t) { return h('th', { text: t, style: { textAlign: 'left' } }); }))].concat(rows)));
           holder.appendChild(h('p', { text: 'Answered Yes: ' + yes + ' of ' + total + '.' }));
           holder.appendChild(h('p', {}, [
-            h('button', { class: 'btn', text: 'Open data check', onClick: function () { go('#/astar/check'); } }), ' ',            h('button', { class: 'btn', text: 'Print Employee of the Month report', onClick: function () { printEom(month, res, win); } }), ' ',
+            h('button', { class: 'btn', text: 'Open data check', onClick: function () { go('#/astar/check'); } }), ' ',
+            h('button', { class: 'btn', text: 'Print Employee of the Month report', onClick: function () { printEom(month, res, win); } }), ' ',
             h('button', { class: 'btn', text: 'Download backup (JSON)', onClick: function () { X.backup(month).then(function (n) { HR.ui.toast('Backup saved: ' + n + ' records.'); }).catch(fail); } }), ' ',
             h('button', { class: 'btn', text: 'Payroll inputs', onClick: function () { go('#/astar/payroll'); } })]));
           holder.appendChild(h('p', {}, [
@@ -1107,6 +1108,39 @@
       h('p', { text: '- Backups: use Download backup on Month-end closing, and also the regular backup of the whole system.' })]));
   }
 
+
+
+  /* ================================================================
+     READABLE SAVE ERRORS
+     Some failures (cloud sync, database, validation) reject with a plain object, and the forms then print "[object Object]".
+     This wrapper turns such a rejection into a normal Error whose message is the real text. Normal Errors pass through unchanged.
+     ================================================================ */
+  function readable(e) {
+    if (e instanceof Error) { return e; }
+    var src = e && e.target && e.target.error ? e.target.error : e, msg = '';
+    if (src && typeof src === 'object') {
+      msg = src.message || src.error_description || src.msg || (typeof src.error === 'string' ? src.error : '') || src.details || src.hint || src.reason || '';
+      if (!msg && src.errors) { try { msg = JSON.stringify(src.errors); } catch (x) { msg = ''; } }
+      if (!msg) { try { msg = JSON.stringify(src); } catch (x) { msg = String(src); } }
+    } else { msg = String(src); }
+    var err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    if (e && e.field) { err.field = e.field; }
+    err.original = e;
+    if (window.console) { console.error('[astar] save failed with a non-Error value:', e); }
+    return err;
+  }
+  if (!D.astarReadable) {
+    D.astarReadable = true;
+    ['save', 'saveMany', 'setActive', 'deleteMany'].forEach(function (fn) {
+      var orig = D[fn];
+      if (typeof orig !== 'function') { return; }
+      D[fn] = function () {
+        var args = arguments;
+        try { return Promise.resolve(orig.apply(D, args)).catch(function (e) { throw readable(e); }); }
+        catch (e) { return Promise.reject(readable(e)); }
+      };
+    });
+  }
 
   /* ================================================================
      SELF-TEST: shows exactly which step fails on this installation
