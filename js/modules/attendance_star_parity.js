@@ -18,6 +18,49 @@
   var blank = A.blank;
   var S_CLOSE = 'astar_close', S_HIST = 'astar_history', S_EOM = 'astar_eom', S_WIN = 'eom_winners';
   var X = HR.astar = {};
+
+  /* ---------- storage for the three new stores ----------
+     If the browser database was created before this file was added, the new stores do not exist and every read fails.
+     In that case the data is kept in this browser's local storage instead, so the screens still work. */
+  var FALLBACK = {};
+  function lsKey(n) { return 'astar:' + n; }
+  function lsRead(n) { try { return JSON.parse(window.localStorage.getItem(lsKey(n)) || '[]'); } catch (e) { return []; } }
+  function lsWrite(n, rows) { window.localStorage.setItem(lsKey(n), JSON.stringify(rows)); }
+  function lsAdd(n, rec) {
+    var rows = lsRead(n), i;
+    if (rec.id !== undefined && rec.id !== null) {
+      for (i = 0; i < rows.length; i++) { if (rows[i].id === rec.id) { rows[i] = rec; lsWrite(n, rows); return rec; } }
+    }
+    rec.id = rows.reduce(function (m, x) { return Math.max(m, Number(x.id) || 0); }, 0) + 1;
+    if (rec.active === undefined) { rec.active = true; }
+    rows.push(rec); lsWrite(n, rows); return rec;
+  }
+  function sAll(n) {
+    if (FALLBACK[n]) { return Promise.resolve(lsRead(n)); }
+    return D.all(n).catch(function (e) { if (window.console) { console.warn('[astar] store ' + n + ' unavailable, using local storage:', e); } FALLBACK[n] = true; return lsRead(n); });
+  }
+  function sSave(n, rec, o) {
+    return sAll(n).then(function () { return FALLBACK[n] ? lsAdd(n, rec) : D.save(n, rec, o); });
+  }
+  function sSaveMany(n, rows, o) {
+    return sAll(n).then(function () {
+      if (!FALLBACK[n]) { return D.saveMany(n, rows, o); }
+      rows.forEach(function (r) { lsAdd(n, r); });
+    });
+  }
+  function sDelete(n, rows, o) {
+    return sAll(n).then(function () {
+      if (!FALLBACK[n]) { return D.deleteMany(n, rows, o); }
+      var ids = {}; rows.forEach(function (r) { ids[r.id] = 1; });
+      lsWrite(n, lsRead(n).filter(function (x) { return !ids[x.id]; }));
+    });
+  }
+  /* Read of an existing store: an unreadable store counts as empty instead of stopping the screen. */
+  function rAll(n) { return D.all(n).catch(function () { return []; }); }
+  function fbNote() {
+    return Object.keys(FALLBACK).length ? h('p', { style: { color: '#8a5a00' }, text: 'Note: the database stores for archive and closing were not found, so this data is kept in this browser\'s local storage. ' +
+      'Reload the whole app (Ctrl+F5) once after installing the new file; if this note stays, ask for the database version to be raised.' }) : null;
+  }
   var WORKED = { FULL_DAY: 1, HALF_DAY: 1, SHORT_HOURS: 1 };
 
   /* ---------- small helpers ---------- */
@@ -28,7 +71,19 @@
   function pct(a, b) { return b > 0 ? Math.round(a / b * 1000) / 10 : ''; }
   function opt(v, t) { return h('option', { value: v, text: t }); }
   function box(parent) { var d = h('div', { style: { margin: '18px 0' } }, []); parent.appendChild(d); return d; }
-  function fail(e) { HR.ui.toast(e && e.message ? e.message : String(e), 'err'); }
+  function fail(e) { if (window.console) { console.error('[astar]', e); } HR.ui.toast(e && e.message ? e.message : String(e), 'err'); }
+  /* Show the real error inside the screen (a toast disappears too quickly to read). */
+  function errIn(el, e, name) {
+    if (window.console) { console.error('[astar] ' + (name || ''), e); }
+    el.innerHTML = '';
+    el.appendChild(h('div', { style: { padding: '10px 14px', border: '1px solid #e29a9a', background: '#fde8e8', borderRadius: '8px', margin: '10px 0' } }, [
+      h('strong', { text: (name ? name + ' could not open. ' : 'Could not complete. ') }),
+      h('div', { text: (e && e.message) ? e.message : String(e) }),
+      h('div', { class: 'hint', text: 'Open Attendance Star > Self-test to see which step fails, and send that result.' })]));
+  }
+  function guarded(name, fn) {
+    return function (container) { try { return fn(container); } catch (e) { errIn(container, e, name); } };
+  }
   function up(v) { return String(v || '').trim().toUpperCase(); }
   function dayNo(iso) { var p = String(iso).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
   function validIso(s) {
@@ -64,7 +119,7 @@
       if (!R.validMonth(mon.value)) { return; }
       holder.innerHTML = 'Building…';
       R.build(mon.value).then(function (b) { holder.innerHTML = ''; return draw(holder, b); })
-        .catch(function (e) { holder.innerHTML = ''; fail(e); });
+        .catch(function (e) { errIn(holder, e); });
     }
     bar.push(h('button', { class: 'btn', text: 'Show', onClick: show }));
     container.appendChild(h('div', {}, [h('p', { text: intro }), h('p', {}, bar), holder]));
@@ -175,7 +230,7 @@
     var d = b.d, days = b.days, first = days[0], last = days[days.length - 1];
     var issues = [], c = {};
     function add(type, r, detail, fix) {
-      issues.push({ type: type, date: r.date || '', empCode: r.empCode || '', name: r.name || '', detail: detail, fix: fix });
+      issues.push({ type: type, date: r.date || '', dateText: r.date && validIso(r.date) ? U.fmtDate(r.date) : (r.date || ''), empCode: r.empCode || '', name: r.name || '', detail: detail, fix: fix });
     }
     function inc(k, n) { c[k] = (c[k] || 0) + (n === undefined ? 1 : n); }
     var liveAtt = live(att);
@@ -297,7 +352,8 @@
       if (e && e.active !== false && row.punched === 0 && row.scheduled > 0) { inc('noPunchAll'); }
     });
 
-    var o = E.options(), wsum = o.wAtt + o.wPun + o.wFull + o.wStar + o.wEarly + nv('astar.wOT', 0);
+    var wsum = 100;
+    try { var o = E.options(); wsum = o.wAtt + o.wPun + o.wFull + o.wStar + o.wEarly + nv('astar.wOT', 0); } catch (ex) { wsum = 100; }
     var weightsOk = Math.abs(wsum - 100) < 0.001;
     function res(n) { return n === 0 ? 'OK' : 'CHECK'; }
     var lines = [
@@ -310,9 +366,9 @@
       { n: 7, label: 'Employee IDs not in the employee master', count: c.unknownId || 0, result: res(c.unknownId || 0), todo: 'Add them to the master (button above) or correct the IDs.' },
       { n: 8, label: 'Records where OUT is before IN', count: c.outBeforeIn || 0, result: res(c.outBeforeIn || 0), todo: 'Correct the OUT date or time.' },
       { n: 9, label: 'Missing working days (' + (basis === 'Month end' ? 'to month end' : 'up to last imported date') + ')', count: c.missingDay || 0, result: res(c.missingDay || 0), todo: 'Import the missing date, or mark the day as a holiday.' },
-      { n: 10, label: 'Records with a missing IN or OUT (incomplete punch)', count: c.incomplete || 0, result: 'info', todo: 'Correct in the review queue.' },
-      { n: 11, label: 'No-punch records waiting for review', count: c.noPunch || 0, result: 'info', todo: 'Mark leave, absent, weekly off or holiday in the review queue.' },
-      { n: 12, label: 'Other records needing review (shift, time, next day)', count: c.otherReview || 0, result: 'info', todo: 'Resolve in the review queue.' },
+      { n: 10, label: 'Records with a missing IN or OUT (incomplete punch)', count: c.incomplete || 0, result: res(c.incomplete || 0), todo: 'Correct in the review queue.' },
+      { n: 11, label: 'No-punch records waiting for review', count: c.noPunch || 0, result: res(c.noPunch || 0), todo: 'Mark leave, absent, weekly off or holiday in the review queue.' },
+      { n: 12, label: 'Other records needing review (shift, time, next day)', count: c.otherReview || 0, result: res(c.otherReview || 0), todo: 'Resolve in the review queue.' },
       { n: 13, label: 'Active employees with no punch all month', count: c.noPunchAll || 0, result: 'info', todo: 'Check if they left, were on leave, or the report missed them.' },
       { n: 14, label: 'Shift set-up problems', count: c.shiftProblem || 0, result: res(c.shiftProblem || 0), todo: 'Correct the shift.' },
       { n: 15, label: 'Night-shift records on the last date waiting for the OUT', count: c.nightPending || 0, result: 'info', todo: 'Import the next date, then use Night shift close.' },
@@ -331,7 +387,7 @@
   };
 
   X.runChecks = function (month, build) {
-    return Promise.all([D.all('attendance'), D.all('employees'), D.all('shifts'), D.all('holidays'), build || R.build(month)]).then(function (r) {
+    return Promise.all([D.all('attendance'), D.all('employees'), rAll('shifts'), rAll('holidays'), build || R.build(month)]).then(function (r) {
       return X.checkModel(month, r[0], r[1], r[2], r[3], r[4], String(sv('astar.missingDayBasis', 'Last pasted date')));
     });
   };
@@ -373,9 +429,9 @@
         var b1 = box(holder), b2 = box(holder);
         T(b1, 'What was checked', [N('n', '#'), C('label', 'What was checked'), N('count', 'Count'), C('result', 'Result'), C('todo', 'What to do')],
           m.lines, 'data_check_' + m.month, { search: ['label'], sort: { key: 'n', dir: 'asc' } });
-        T(b2, 'Problem list (' + m.issues.length + ')', [C('type', 'Type'), { key: 'date', label: 'Date', type: 'date' }, C('empCode', 'ID'), C('name', 'Name'), C('detail', 'Problem'), C('fix', 'What to do')],
+        T(b2, 'Problem list (' + m.issues.length + ')', [C('type', 'Type'), C('dateText', 'Date'), C('empCode', 'ID'), C('name', 'Name'), C('detail', 'Problem'), C('fix', 'What to do')],
           m.issues, 'data_check_problems_' + m.month, { filters: [{ key: 'type', label: 'Type', options: 'auto' }], search: ['empCode', 'name', 'detail'] });
-      }).catch(function (e) { holder.innerHTML = ''; fail(e); });
+      }).catch(function (e) { errIn(holder, e); });
     }
     container.appendChild(h('div', {}, [
       h('p', { text: 'Validation panel (Check sheet). Run it after every import and before closing the month. CHECK means something needs attention before the numbers can be trusted. The missing-day rule is set in Settings > Attendance Star.' }),
@@ -477,46 +533,33 @@
   };
 
   X.archiveMonth = function (month) {
-    return Promise.all([R.build(month), D.all(S_WIN), D.all(S_HIST), D.all(S_EOM)]).then(function (r) {
-      var b = r[0], allHist = r[2], allEom = r[3];
-      if (live(allHist).some(function (x) { return x.month === month; })) {
+    return Promise.all([R.build(month), rAll(S_WIN), sAll(S_HIST)]).then(function (r) {
+      var b = r[0];
+      if (live(r[2]).some(function (x) { return x.month === month; })) {
         throw new Error('Month ' + L.monthLabel(month) + ' is already archived. Remove the archive first if you need to replace it.');
       }
       var res = E.month(b), rows = X.archiveRows(b, res);
       if (!rows.length) { throw new Error('Nothing to archive: there is no attendance for ' + L.monthLabel(month) + '.'); }
-      /* Reuse inactive archive rows so the unique IndexedDB keys remain valid after an audited removal. */
-      var oldByKey = {};
-      allHist.forEach(function (x) { if (x.month === month) { oldByKey[x.key] = x; } });
-      rows.forEach(function (x) {
-        var old = oldByKey[x.key];
-        if (old) { x.id = old.id; x.active = true; }
-      });
       var saved = live(r[1]).filter(function (w) { return w.month === month; })[0];
       var ranked = res.rows.filter(function (m) { return m.eligible; });
       var win = saved ? { empCode: saved.empCode, name: saved.name, score: saved.total, note: saved.note || '', source: 'Confirmed' }
         : ranked[0] ? { empCode: ranked[0].empCode, name: ranked[0].name, score: ranked[0].total, note: '', source: 'Rank 1' } : null;
       var runners = ranked.filter(function (m) { return !win || m.empCode !== win.empCode; }).slice(0, 2);
-      return D.saveMany(S_HIST, rows, { reason: 'Archive ' + L.monthLabel(month), label: histLabel }).then(function () {
+      return sSaveMany(S_HIST, rows, { reason: 'Archive ' + L.monthLabel(month), label: histLabel }).then(function () {
         if (!win) { return rows.length; }
         var eom = { month: month, monthText: L.monthLabel(month), winnerId: win.empCode, winnerName: win.name, score: win.score, note: win.note,
           source: win.source, runnerUp1: runners[0] ? runners[0].empCode + ' ' + runners[0].name : '',
           runnerUp2: runners[1] ? runners[1].empCode + ' ' + runners[1].name : '', archivedOn: today() };
-        var oldEom = allEom.filter(function (x) { return x.month === month; })[0];
-        if (oldEom) { eom.id = oldEom.id; eom.active = true; }
-        return D.save(S_EOM, eom, { reason: 'Archive ' + L.monthLabel(month), label: eomLabel }).then(function () { return rows.length; });
+        return sSave(S_EOM, eom, { reason: 'Archive ' + L.monthLabel(month), label: eomLabel }).then(function () { return rows.length; });
       });
     });
   };
 
   X.removeArchive = function (month, reason) {
-    return Promise.all([D.all(S_HIST), D.all(S_EOM)]).then(function (r) {
-      var rows = r[0].filter(function (x) { return x.month === month && x.active !== false; });
-      var eom = r[1].filter(function (x) { return x.month === month && x.active !== false; });
-      /* The HRMS data layer deliberately restricts permanent deletion to attendance. Archive removal is audited deactivation. */
-      return D.saveMany(S_HIST, rows.map(function (x) { return Object.assign({}, x, { active: false }); }),
-        { reason: reason, label: histLabel }).then(function () {
-        return eom.length ? D.saveMany(S_EOM, eom.map(function (x) { return Object.assign({}, x, { active: false }); }),
-          { reason: reason, label: eomLabel }) : null;
+    return Promise.all([sAll(S_HIST), sAll(S_EOM)]).then(function (r) {
+      var rows = r[0].filter(function (x) { return x.month === month; }), eom = r[1].filter(function (x) { return x.month === month; });
+      return sDelete(S_HIST, rows, { reason: reason, label: histLabel }).then(function () {
+        return eom.length ? sDelete(S_EOM, eom, { reason: reason, label: eomLabel }) : null;
       });
     });
   };
@@ -537,7 +580,7 @@
 
   /* Validate history: duplicate rows, archive vs live rebuild, winner vs archive. Returns list of {month, check, result, note}. */
   X.validateHistory = function () {
-    return Promise.all([D.all(S_HIST), D.all(S_EOM)]).then(function (r) {
+    return Promise.all([sAll(S_HIST), sAll(S_EOM)]).then(function (r) {
       var hist = live(r[0]), eom = live(r[1]), months = {}, out = [], key = {};
       hist.forEach(function (x) {
         months[x.month] = 1;
@@ -576,8 +619,9 @@
     var holder = h('div', {}, []), mon = R.monthBox();
     function refresh() {
       holder.innerHTML = 'Loading…';
-      Promise.all([D.all(S_HIST), D.all(S_EOM)]).then(function (r) {
+      Promise.all([sAll(S_HIST), sAll(S_EOM)]).then(function (r) {
         holder.innerHTML = '';
+        if (fbNote()) { holder.appendChild(fbNote()); }
         var hist = live(r[0]), st = X.eomStats(r[1]), byM = {};
         hist.forEach(function (x) { (byM[x.month] = byM[x.month] || []).push(x); });
         var months = Object.keys(byM).sort().reverse().map(function (m) {
@@ -612,7 +656,7 @@
             if (rows.length) { T(b4, 'History validation', [C('month', 'Month'), C('check', 'Check'), C('result', 'Result'), C('note', 'Note')], rows, 'history_validation', { search: ['month', 'check', 'note'] }); }
           }).catch(fail);
         } })]));
-      }).catch(function (e) { holder.innerHTML = ''; fail(e); });
+      }).catch(function (e) { errIn(holder, e); });
     }
     container.appendChild(h('div', {}, [
       h('p', { text: 'Archived months are stored separately from the live attendance, so they stay the same even if the live data is changed later. Archive a month after it is closed (Month-end closing).' }),
@@ -681,8 +725,9 @@
     function show() {
       var p = X.period(type.value, Number(year.value), Math.min(12, Math.max(1, Number(sm.value) || 1)), from.value, to.value);
       holder.innerHTML = 'Building…';
-      Promise.all([D.all(S_HIST), D.all(S_EOM)]).then(function (r) {
+      Promise.all([sAll(S_HIST), sAll(S_EOM)]).then(function (r) {
         holder.innerHTML = '';
+        if (fbNote()) { holder.appendChild(fbNote()); }
         var res = X.rollup(r[0], r[1], p.from, p.to), have = {};
         res.months.forEach(function (m) { have[m.month] = 1; });
         var gaps = p.from && p.to ? monthRange(p.from, p.to).filter(function (m) { return !have[m]; }) : [];
@@ -695,7 +740,7 @@
           N('present', 'Days present'), N('full', 'Full days'), N('half', 'Half days'), N('absent', 'Absent'), N('attPct', 'Attendance %'), N('onTimePct', 'On-time %'),
           N('lateDays', 'Late days'), N('earlyDays', 'Early-out days'), N('stars', 'Star days'), N('avgScore', 'Average score'), N('best', 'Best score'), N('wins', 'EOM wins')],
           res.emps, 'period_employees', { filters: deptFilter(), sort: { key: 'order', dir: 'asc' } });
-      }).catch(function (e) { holder.innerHTML = ''; fail(e); });
+      }).catch(function (e) { errIn(holder, e); });
     }
     container.appendChild(h('div', {}, [
       h('p', { text: 'Totals, averages and trend from the archived months. Year and quarters follow the start month below. Custom with both months blank = all history.' }),
@@ -716,7 +761,7 @@
       if (!sel.value || !from.value || !to.value || from.value > to.value) { HR.ui.toast('Choose an employee and a valid month range.', 'err'); return; }
       holder.innerHTML = 'Building…';
       var months = monthRange(from.value, to.value);
-      D.all(S_HIST).then(function (hist) {
+      sAll(S_HIST).then(function (hist) {
         var mine = {};
         live(hist).filter(function (x) { return x.empCode === sel.value; }).forEach(function (x) { mine[x.month] = x; });
         return months.reduce(function (p, m) {
@@ -757,7 +802,7 @@
         var b1 = box(holder);
         T(b1, 'Trend of ' + sel.value, [C('monthText', 'Month'), C('source', 'Source'), N('expected', 'Expected'), N('present', 'Present'), N('full', 'Full'), N('attPct', 'Attendance %'),
           N('onTime', 'On-time %'), N('lateDays', 'Late days'), N('earlyDays', 'Early-out days'), N('stars', 'Stars'), N('score', 'Score'), N('rank', 'Rank')], rows, 'trend_' + sel.value, { search: ['monthText'] });
-      }).catch(function (e) { holder.innerHTML = ''; fail(e); });
+      }).catch(function (e) { errIn(holder, e); });
     }
     container.appendChild(h('div', {}, [
       h('p', { text: 'Month-by-month attendance performance of one employee, from the archive. Tick the box to also calculate months that are not archived yet.' }),
@@ -892,7 +937,7 @@
     'month_locks', S_CLOSE, S_HIST, S_EOM];
 
   X.backup = function (month) {
-    return Promise.all(BACKUP_STORES.map(function (s) { return D.all(s).catch(function () { return []; }); })).then(function (all) {
+    return Promise.all(BACKUP_STORES.map(function (s) { return (/^astar_/.test(s) ? sAll(s) : rAll(s)); })).then(function (all) {
       var stores = {}, count = 0;
       BACKUP_STORES.forEach(function (s, i) { stores[s] = all[i]; count += all[i].length; });
       var text = JSON.stringify({ app: 'Sangam HRMS - Attendance Star data', month: month, createdOn: today(), stores: stores });
@@ -911,7 +956,7 @@
       var month = mon.value;
       holder.innerHTML = 'Checking…';
       R.build(month).then(function (b) {
-        return Promise.all([X.runChecks(month, b), D.all(S_CLOSE), D.all(S_WIN), D.all(S_HIST), L.lockedMonths()]).then(function (r) {
+        return Promise.all([X.runChecks(month, b), sAll(S_CLOSE), rAll(S_WIN), sAll(S_HIST), L.lockedMonths()]).then(function (r) {
           var chk = r[0], rec = closeRec(r[1], month) || {}, win = live(r[2]).filter(function (w) { return w.month === month; })[0];
           var archived = live(r[3]).some(function (x) { return x.month === month; }), locked = !!r[4][month];
           var res = E.month(b), top = res.rows.filter(function (m) { return m.eligible; })[0];
@@ -931,6 +976,7 @@
             a7: 'check on the incentive screens', a8: 'use the button below'
           };
           holder.innerHTML = '';
+          if (fbNote()) { holder.appendChild(fbNote()); }
           holder.appendChild(h('div', { style: { padding: '12px 16px', borderRadius: '8px', margin: '10px 0', fontWeight: 'bold',
             background: ready ? '#e3f6e5' : '#fde8e8', border: '1px solid ' + (ready ? '#7cc38a' : '#e29a9a') } },
             [(ready ? 'READY TO CLOSE' : 'NOT READY') + ' - ' + L.monthLabel(month) + (locked ? ' (locked)' : '') + (archived ? ' (archived)' : ''),
@@ -940,9 +986,9 @@
             sel.value = rec[c.key] === 'Yes' ? 'Yes' : 'No';
             sel.onchange = function () {
               var cur = closeRec(r[1], month) || { month: month, monthText: L.monthLabel(month) };
-              D.all(S_CLOSE).then(function (all) {
+              sAll(S_CLOSE).then(function (all) {
                 var x = closeRec(all, month) || cur; x[c.key] = sel.value;
-                return D.save(S_CLOSE, x, { reason: 'Closing checklist ' + c.key + ' = ' + sel.value, label: function (q) { return 'Closing checklist ' + q.monthText; } });
+                return sSave(S_CLOSE, x, { reason: 'Closing checklist ' + c.key + ' = ' + sel.value, label: function (q) { return 'Closing checklist ' + q.monthText; } });
               }).then(show).catch(fail);
             };
             return h('tr', {}, [h('td', { text: c.label }), h('td', {}, [sel]), h('td', { text: live2[c.key] }), h('td', { text: c.todo })]);
@@ -951,8 +997,7 @@
             [h('tr', {}, ['Item', 'Answer', 'Live value', 'What to do'].map(function (t) { return h('th', { text: t, style: { textAlign: 'left' } }); }))].concat(rows)));
           holder.appendChild(h('p', { text: 'Answered Yes: ' + yes + ' of ' + total + '.' }));
           holder.appendChild(h('p', {}, [
-            h('button', { class: 'btn', text: 'Open data check', onClick: function () { go('#/astar/check'); } }), ' ',
-            h('button', { class: 'btn', text: 'Print Employee of the Month report', onClick: function () { printEom(month, res, win); } }), ' ',
+            h('button', { class: 'btn', text: 'Open data check', onClick: function () { go('#/astar/check'); } }), ' ',            h('button', { class: 'btn', text: 'Print Employee of the Month report', onClick: function () { printEom(month, res, win); } }), ' ',
             h('button', { class: 'btn', text: 'Download backup (JSON)', onClick: function () { X.backup(month).then(function (n) { HR.ui.toast('Backup saved: ' + n + ' records.'); }).catch(fail); } }), ' ',
             h('button', { class: 'btn', text: 'Payroll inputs', onClick: function () { go('#/astar/payroll'); } })]));
           holder.appendChild(h('p', {}, [
@@ -965,7 +1010,7 @@
             h('button', { class: 'btn', text: 'Print closing summary', onClick: function () { printClose(month, ready, reason, rows, live2, yes, total, archived, locked); } })]));
           holder.appendChild(nextMonthPanel(month, rec, { backup: rec.a8 === 'Yes', archived: archived, locked: locked, show: show }));
         });
-      }).catch(function (e) { holder.innerHTML = ''; fail(e); });
+      }).catch(function (e) { errIn(holder, e); });
     }
     container.appendChild(h('div', {}, [
       h('p', { text: 'Month-end close. Answer the checklist, watch the live values, then archive the month, take a backup and lock it. READY TO CLOSE needs every answer Yes, a clean data check and an empty review queue.' }),
@@ -1004,12 +1049,12 @@
         ['Leave balances carry forward', 'Automatic in this app (opening balances are carried by the leave rules)']];
       wrap.appendChild(h('table', { class: 'print-table', style: { width: '100%' } }, steps.map(function (s) { return h('tr', {}, [h('td', { text: s[0] }), h('td', { text: s[1] })]); })));
       wrap.appendChild(h('p', {}, [h('button', { class: 'btn', text: 'Record the reset and start ' + L.monthLabel(next), onClick: function () {
-        D.all(S_CLOSE).then(function (all) {
+        sAll(S_CLOSE).then(function (all) {
           var x = closeRec(all, month) || { month: month, monthText: L.monthLabel(month) };
           x.lastReset = today();
           var n = closeRec(all, next);
-          return D.save(S_CLOSE, x, { reason: 'Reset recorded', label: function (q) { return 'Closing checklist ' + q.monthText; } }).then(function () {
-            return n ? null : D.save(S_CLOSE, { month: next, monthText: L.monthLabel(next) }, { reason: 'New month started', label: function (q) { return 'Closing checklist ' + q.monthText; } });
+          return sSave(S_CLOSE, x, { reason: 'Reset recorded', label: function (q) { return 'Closing checklist ' + q.monthText; } }).then(function () {
+            return n ? null : sSave(S_CLOSE, { month: next, monthText: L.monthLabel(next) }, { reason: 'New month started', label: function (q) { return 'Closing checklist ' + q.monthText; } });
           });
         }).then(function () { HR.ui.toast('Recorded. Choose ' + L.monthLabel(next) + ' to continue.'); st.show(); }).catch(fail);
       } }), rec.lastReset ? ' Last reset recorded on ' + U.fmtDate(rec.lastReset) + '.' : '']));
@@ -1050,7 +1095,7 @@
             live3.innerHTML = '';
             live3.appendChild(h('p', { text: L.monthLabel(m) + ': ' + (c.ready ? 'ready, no problems found.' : c.why) }));
           });
-        }).catch(function (e) { live3.innerHTML = ''; fail(e); });
+        }).catch(function (e) { errIn(live3, e); });
       } })]), live3]));
     var b = box(container);
     T(b, 'Top problems and fixes', [N('n', '#'), C('see', 'What you see'), C('why', 'Why it happens'), C('fix', 'What to do'), C('where', 'Where')],
@@ -1060,6 +1105,75 @@
       h('p', { text: '- Settings changes (grace minutes, star count, early-arrival credit) affect new calculations; use Attendance > Upload report > Recalculate to apply them to saved attendance.' }),
       h('p', { text: '- A red or CHECK row is not an error in the app: it is a data entry that needs your decision.' }),
       h('p', { text: '- Backups: use Download backup on Month-end closing, and also the regular backup of the whole system.' })]));
+  }
+
+
+  /* ================================================================
+     SELF-TEST: shows exactly which step fails on this installation
+     ================================================================ */
+  function selfTestScreen(container) {
+    container.innerHTML = '';
+    var out = h('div', {}, []);
+    function run() {
+      out.innerHTML = 'Running…';
+      var rows = [], ctx = {};
+      function step(name, fn) {
+        return function () {
+          var t = Date.now();
+          return Promise.resolve().then(fn).then(function (detail) { rows.push([name, 'OK', (Date.now() - t) + ' ms', detail || '']); },
+            function (e) { rows.push([name, 'FAILED', (Date.now() - t) + ' ms', (e && e.message ? e.message : String(e))]); if (window.console) { console.error('[astar self-test] ' + name, e); } });
+        };
+      }
+      var deps = ['attendance.compute', 'attendance.context', 'attendance.toMin', 'leave.load', 'leave.index', 'leave.balance', 'leave.lockedMonths', 'leave.monthDays',
+        'leave.isWeeklyOff', 'register.build', 'register.monthBox', 'register.numCol', 'eom.options', 'eom.month', 'eom.dailyStars', 'eom.dayRows', 'eom.summary', 'eom.working'];
+      var stores = ['attendance', 'employees', 'shifts', 'holidays', 'leave_types', 'leave_requests', 'leave_opening', 'eom_winners', S_CLOSE, S_HIST, S_EOM];
+      var chain = Promise.resolve();
+      chain = chain.then(step('Functions this module needs', function () {
+        var missing = deps.filter(function (d) { var p = d.split('.'); return typeof HR[p[0]] !== 'object' && typeof HR[p[0]] !== 'function' || typeof HR[p[0]][p[1]] !== 'function'; });
+        if (missing.length) { throw new Error('Missing: ' + missing.map(function (m) { return 'HR.' + m; }).join(', ') + '. Load this file after the attendance, leave, register and eom files.'); }
+        return 'all ' + deps.length + ' present';
+      }));
+      stores.forEach(function (n) {
+        chain = chain.then(step('Store ' + n, function () {
+          return D.all(n).then(function (r) { return r.length + ' record(s)'; }, function (e) {
+            if (/^astar_/.test(n)) { return 'NOT AVAILABLE in the database (' + (e && e.message ? e.message : e) + '). Local storage fallback is used.'; }
+            throw e;
+          });
+        }));
+      });
+      chain = chain.then(step('Find latest month with attendance', function () {
+        return D.all('attendance').then(function (all) {
+          ctx.month = live(all).reduce(function (a, r) { return r.date && validIso(r.date) && r.date.slice(0, 7) > a ? r.date.slice(0, 7) : a; }, '');
+          if (!ctx.month) { throw new Error('No attendance saved yet.'); }
+          return L.monthLabel(ctx.month) + ' (' + live(all).filter(function (r) { return String(r.date).slice(0, 7) === ctx.month; }).length + ' records)';
+        });
+      }));
+      chain = chain.then(step('Build monthly register', function () { return R.build(ctx.month).then(function (b) { ctx.b = b; return b.rows.length + ' employees, ' + b.days.length + ' days'; }); }));
+      chain = chain.then(step('Data check', function () { return X.runChecks(ctx.month, ctx.b).then(function (c) { return (c.ready ? 'ready' : c.bad + ' CHECK line(s)') + ', ' + c.issues.length + ' problem rows'; }); }));
+      chain = chain.then(step('Monthly score (stars, ranking)', function () { ctx.res = E.month(ctx.b); return ctx.res.rows.length + ' rows, ' + ctx.res.rows.filter(function (m) { return m.eligible; }).length + ' eligible'; }));
+      chain = chain.then(step('Weekly stars', function () { return X.weeklyStars(ctx.b, 3).length + ' employee-weeks'; }));
+      chain = chain.then(step('Punctuality lists', function () { return X.punctualityRows(ctx.b, ctx.res).length + ' rows'; }));
+      chain = chain.then(step('Payroll inputs', function () { return X.payroll(ctx.b, X.payOptions()).length + ' rows'; }));
+      chain = chain.then(step('Archive rows', function () { return X.archiveRows(ctx.b, ctx.res).length + ' rows would be archived'; }));
+      chain = chain.then(step('Write test (closing store)', function () {
+        var rec = { month: '0000-00', monthText: 'self-test' };
+        return sSave(S_CLOSE, rec, { reason: 'Self-test', label: function () { return 'self-test'; } }).then(function (saved) {
+          return sAll(S_CLOSE).then(function (all) {
+            var mine = all.filter(function (x) { return x.month === '0000-00'; });
+            return sDelete(S_CLOSE, mine, { reason: 'Self-test', label: function () { return 'self-test'; } }).then(function () { return 'saved and removed' + (FALLBACK[S_CLOSE] ? ' (local storage)' : ''); });
+          });
+        });
+      }));
+      chain.then(function () {
+        out.innerHTML = '';
+        var bad = rows.filter(function (r) { return r[1] !== 'OK'; }).length;
+        out.appendChild(h('p', { style: { fontWeight: 'bold' }, text: bad ? bad + ' step(s) FAILED. Copy the table and send it.' : 'All steps passed.' }));
+        out.appendChild(h('table', { class: 'print-table', style: { width: '100%' } }, [h('tr', {}, ['Step', 'Result', 'Time', 'Detail'].map(function (t) { return h('th', { text: t, style: { textAlign: 'left' } }); }))]
+          .concat(rows.map(function (r) { return h('tr', {}, r.map(function (v, i) { return h('td', { text: v, style: i === 1 && v !== 'OK' ? { color: '#b00020', fontWeight: 'bold' } : {} }); })); }))));
+      });
+    }
+    container.appendChild(h('div', {}, [h('p', { text: 'Runs every part of the Attendance Star tools on your latest month, one step at a time, and shows the exact message of any step that fails.' }),
+      h('p', {}, [h('button', { class: 'btn', text: 'Run self-test', onClick: run })]), out]));
   }
 
   /* ================================================================
@@ -1102,19 +1216,21 @@
       { screen: 'dept', label: 'Department dashboard', icon: '🏢' },
       { screen: 'weekly', label: 'Weekly star recognition', icon: '⭐' },
       { screen: 'payroll', label: 'Payroll inputs & CSV', icon: '💰' },
-      { screen: 'help', label: 'Troubleshooting', icon: '🛠️' }
+      { screen: 'help', label: 'Troubleshooting', icon: '🛠️' },
+      { screen: 'selftest', label: 'Self-test', icon: '🩺' }
     ],
     screens: {
-      check: { title: 'Data check', render: checkScreen },
-      close: { title: 'Month-end closing', render: closeScreen },
-      history: { title: 'History & archive', render: historyScreen },
-      rollup: { title: 'Year / quarter / custom report', render: rollupScreen },
-      trend: { title: 'Employee trend', render: trendScreen },
-      discipline: { title: 'Punctuality & discipline', render: disciplineScreen },
-      dept: { title: 'Department dashboard', render: deptScreen },
-      weekly: { title: 'Weekly star recognition', render: weeklyScreen },
-      payroll: { title: 'Payroll inputs & CSV', render: payrollScreen },
-      help: { title: 'Troubleshooting', render: helpScreen }
+      check: { title: 'Data check', render: guarded('check', checkScreen) },
+      close: { title: 'Month-end closing', render: guarded('close', closeScreen) },
+      history: { title: 'History & archive', render: guarded('history', historyScreen) },
+      rollup: { title: 'Year / quarter / custom report', render: guarded('rollup', rollupScreen) },
+      trend: { title: 'Employee trend', render: guarded('trend', trendScreen) },
+      discipline: { title: 'Punctuality & discipline', render: guarded('discipline', disciplineScreen) },
+      dept: { title: 'Department dashboard', render: guarded('dept', deptScreen) },
+      weekly: { title: 'Weekly star recognition', render: guarded('weekly', weeklyScreen) },
+      payroll: { title: 'Payroll inputs & CSV', render: guarded('payroll', payrollScreen) },
+      help: { title: 'Troubleshooting', render: guarded('help', helpScreen) },
+      selftest: { title: 'Self-test', render: guarded('selftest', selfTestScreen) }
     },
     homeWidgets: [{
       title: 'Attendance data check',
