@@ -16,6 +16,8 @@
 
     /* Display text of a cell (also used for search, export and print). */
     function textOf(c, r) {
+      /* Prefer the explicit plain-text value for search/export; render() may include avatar initials or other UI-only text. */
+      if (c.value) { var plain = c.value(r); return plain == null ? '' : String(plain); }
       if (c.render) { var x = c.render(r); return x && x.nodeType ? x.textContent : (x == null ? '' : String(x)); }
       var v = r[c.key];
       switch (c.type) {
