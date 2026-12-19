@@ -63,7 +63,7 @@
   A.openCorrection = function (rows, onDone) {
     var one = rows.length === 1 ? rows[0] : null;
     var fields = [
-      { key: 'action', label: 'Action', type: 'select', required: true, options: A.statusChoices().concat([PUNCH]),
+      { key: 'action', label: 'Action', type: 'select', required: true, options: A.statusChoices().filter(function (s) { return s !== 'FULL_DAY'; }).concat([{ value: 'FULL_DAY', label: 'PRESENT' }, PUNCH]),
         hint: 'A leave, absent, weekly off or holiday choice sets the status by hand.' },
       { key: 'inTime', label: 'Corrected IN time', type: 'time', hint: 'Only for CORRECT IN/OUT. Blank keeps the saved time.' },
       { key: 'outTime', label: 'Corrected OUT time', type: 'time', hint: 'Only for CORRECT IN/OUT. Blank keeps the saved time.' },
