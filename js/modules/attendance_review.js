@@ -26,6 +26,8 @@
 
     function build() {
       selected = {};
+      if (bulkCount) { bulkCount.textContent = '0 selected from filtered records'; }
+      if (bulkButton) { bulkButton.disabled = true; bulkButton.textContent = 'Correct selected (0)'; }
       holder.innerHTML = 'Loading…';
       HR.data.all('attendance').then(function (all) {
         var rows = all.filter(function (r) {
