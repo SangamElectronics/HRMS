@@ -18,8 +18,20 @@ function sheet(file, rows) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.addInitScript(() => { window.print = () => {}; });
+  await page.addInitScript(() => { window.print = () => {}; localStorage.setItem('hrms.cloud.off', '1'); /* test the app in local mode */ });
   await page.goto(APP); await page.waitForSelector('#shell:not([hidden])');
+  /* Phase 18: global feature search and keyboard shortcut */
+  const finder = page.locator('#feature-search-input');
+  await finder.fill('salary'); await page.waitForTimeout(180);
+  const searchResults = page.locator('#feature-search-results .feature-result');
+  ok(await searchResults.count() > 0, 'P18 global search finds salary functions', await searchResults.count());
+  await searchResults.first().click(); await page.waitForTimeout(250);
+  const openedFeature = await page.evaluate(() => location.hash);
+  ok(openedFeature !== '#/home' && openedFeature.charAt(0) === '#', 'P18 selecting a result opens its feature', openedFeature);
+  await page.keyboard.press('Control+k');
+  ok(await finder.evaluate(el => document.activeElement === el), 'P18 Ctrl+K focuses feature search');
+  await page.keyboard.press('Escape'); await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(250);
+
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(400); };
   const run = (fn, arg) => page.evaluate(fn, arg);
 
@@ -177,7 +189,7 @@ function sheet(file, rows) {
   await go('#/home'); await page.waitForTimeout(800);
   ok(/missing documents/.test(await page.locator('#screen').innerText()), 'P15 due items on home screen');
   const backup = await run(async () => JSON.stringify(await HR.backup.make()));
-  const ctx2 = await browser.newContext(), p2 = await ctx2.newPage(); await p2.goto(APP); await p2.waitForSelector('#shell:not([hidden])');
+  const ctx2 = await browser.newContext(); await ctx2.addInitScript(() => localStorage.setItem('hrms.cloud.off', '1')); const p2 = await ctx2.newPage(); await p2.goto(APP); await p2.waitForSelector('#shell:not([hidden])');
   const restored = await p2.evaluate(async txt => {
     const data = JSON.parse(txt); await HR.backup.restore(data, 'test');
     const out = {}; for (const s of Object.keys(data.stores)) out[s] = [data.stores[s].length, (await HR.db.getAll(s)).length];

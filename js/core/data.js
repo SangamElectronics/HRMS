@@ -82,4 +82,46 @@
       };
     });
   };
+
+  /* Permanent deletion. The old record is retained only as minimal audit metadata. */
+  Dt.deleteMany = function (store, rows, opt) {
+    opt = opt || {};
+    if (store !== 'attendance') return Promise.reject(new Error('Permanent deletion is restricted to attendance records.'));
+    rows = rows || [];
+    if (!rows.length) return Promise.resolve(0);
+    var months = {};
+    rows.forEach(function (r) { if (r.date) months[r.date.slice(0, 7)] = true; });
+    var monthKeys = Object.keys(months);
+    return Promise.all([Dt.all('pay_runs'), HR.leave && HR.leave.lockedMonths ? HR.leave.lockedMonths() : Promise.resolve({})])
+      .then(function (checks) {
+        var approved = {};
+        checks[0].forEach(function (r) { if (r.active !== false && r.status === 'Approved') approved[r.month] = true; });
+        var paid = monthKeys.filter(function (m) { return approved[m]; });
+        if (paid.length) throw new Error('Payroll is approved for ' + paid.join(', ') + '. Reopen payroll before deleting attendance.');
+        var locked = checks[1] || {}, blocked = monthKeys.filter(function (m) { return locked[m]; });
+        if (blocked.length) throw new Error('Attendance month ' + blocked.join(', ') + ' is locked. Unlock it before deleting attendance.');
+        return HR.leave && HR.leave.guard ? HR.leave.guard(store, rows) : null;
+      }).then(function () {
+        return D.transact([store, 'audit'], function (os, setResult, fail) {
+          var left = rows.length, removed = 0;
+          rows.forEach(function (row) {
+            var g = os(store).get(row.id);
+            g.onsuccess = function () {
+              var old = g.result;
+              if (!old) { if (--left === 0) setResult(removed); return; }
+              if (old.date !== row.date) { fail(new Error('An attendance record changed after preview. Preview the date range again before deleting.')); return; }
+              os(store).delete(old.id);
+              os('audit').add(A.entry({
+                action: 'delete', store: store, recordId: old.id,
+                label: opt.label ? opt.label(old) : defaultLabel(old),
+                oldValue: { empCode: old.empCode || '', date: old.date || '' }, newValue: null,
+                reason: opt.reason || 'Permanent attendance deletion'
+              }));
+              removed++;
+              if (--left === 0) setResult(removed);
+            };
+          });
+        });
+      });
+  };
 })();

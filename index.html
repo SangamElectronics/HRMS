@@ -18,8 +18,9 @@
     <nav id="nav"></nav>
   </aside>
   <main id="main">
-    <header id="topbar"><h1 id="page-title">Home</h1></header>
+    <header id="topbar"><div class="topbar-title"><span class="topbar-kicker">SANGAM ELECTRONICS</span><h1 id="page-title">Home</h1></div><div id="feature-search" class="feature-search"><span class="feature-search-glass" aria-hidden="true">⌕</span><input type="search" id="feature-search-input" placeholder="Search all HRMS features…" autocomplete="off" aria-label="Search all HRMS features" aria-haspopup="listbox" aria-expanded="false" aria-controls="feature-search-results"><kbd>Ctrl K</kbd><div id="feature-search-results" class="feature-search-results" role="listbox" hidden></div></div><span class="topbar-status">HR workspace</span></header>
     <section id="screen"></section>
+    <footer id="creator-note" aria-label="Application creator"><span class="creator-note-mark">✦</span><span class="creator-note-label">Crafted by</span><strong>Akshar Pandav</strong></footer>
   </main>
 </div>
 
@@ -32,6 +33,8 @@
 <!-- 2. Core. Keep this order. -->
 <script src="js/core/utils.js"></script>
 <script src="js/core/db.js"></script>
+<script src="js/core/cloud_config.js"></script>
+<script src="js/core/cloud.js"></script>
 <script src="js/core/audit.js"></script>
 <script src="js/core/data.js"></script>
 <script src="js/core/settings.js"></script>
@@ -90,6 +93,10 @@
 <script src="js/modules/rewards_register.js"></script>
 <script src="js/modules/rewards_sheet.js"></script>
 <script src="js/modules/rewards.js"></script>
+<script src="js/modules/walkround_rules.js"></script>
+<script src="js/modules/walkround_daily.js"></script>
+<script src="js/modules/walkround_tools.js"></script>
+<script src="js/modules/walkround.js"></script>
 <script src="js/modules/payroll_rules.js"></script>
 <script src="js/modules/payroll_data.js"></script>
 <script src="js/modules/payroll_setup.js"></script>
@@ -114,9 +121,11 @@
 <script src="js/modules/p15_common.js"></script>
 <script src="js/modules/training.js"></script>
 <script src="js/modules/asset_issue.js"></script>
+<script src="js/modules/uniform.js"></script>
 <script src="js/modules/notices.js"></script>
 <script src="js/modules/reminders.js"></script>
 <script src="js/modules/onboarding.js"></script>
+<script src="js/modules/attendance_star_parity.js"></script>
 
 <!-- 4. Start. Must stay last. -->
 <script src="js/core/boot.js"></script>

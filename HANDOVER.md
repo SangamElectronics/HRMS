@@ -83,3 +83,67 @@ statPick, statWage, statAmount, statCalc, r2, compute (wrapped), incCfg, attStat
   Not tested in a browser (syntax check only).
 ## Next
 HR to try with a real attendance report and employee sheet (never commit them), and report differences.
+## Uniform discrepancy: `uniform.js` (after asset_issue.js)
+- Store `uniform_faults` {date, empCode, name, check, remarks}. List `uniformChecks`. Menu group Assets: Quick entry, Discrepancy log, Uniform holders.
+- Only employees holding company uniform on the date can be chosen: an unreturned (or returned later) Issue register row, item named in Settings > Uniform `uniform.items`, employee active. Otherwise save is refused. Duplicate (person, date, discrepancy) refused.
+- Score hook: `uniform.points` (1) off factor `uniform.factorName` ("Discipline and teamwork") per discrepancy. Do not also tick "Uniform and ID" in the Scorecard tick-sheet.
+- [HR TO CONFIRM] which items count as uniform (safety shoes excluded by default), points per discrepancy, factor, discrepancy list. Tested with a Node stub only, not in a browser.
+## Phase 17: Daily walk-round (`walkround_rules, walkround_daily, walkround_tools, walkround`, after rewards.js)
+- Purpose: one person marks Safety, 5S and Electricity for ~130 staff by entering EXCEPTIONS only. No new scoring: entries go to stores the existing modules already read.
+- Store `walk_coverage` {key date|zone, date, month, zone, walker}: zones walked each day (so "no entry" = checked, fine). Zones come from Safety > Zones.
+- Routing: Safety fault / Serious safety -> `safety_faults`; Electricity left on -> `switch_checks` (result Left on, area needed); 5S (work area) -> `score_marks` (factor = Settings safety.factor5S, points = `walk.points5S`, default 3). Kaizen stays in the Kaizen module.
+- Screens: Daily walk-round (tick zones, add exception lines for one or many IDs, save once), Import exception sheet (Excel template for supervisors), Printable sheet (blank sheet + ID list), Coverage and month-end (zone coverage %, exception counts, check before closing the Scorecard).
+- Same person, date, category and item is never saved twice. A closed Scorecard month refuses new lines. Home: "Walk-round today" widget; Pending actions lists zones not walked.
+- Settings (group Daily walk-round): walk.points5S 3, walk.alertDays 3, walk.minCoveragePct 80, walk.sheetRows 25, walk.skipSunday Yes. Functions: HR.walk (cat, parseWho, items, check, save, forDate, zones, walked, workDays, coverage, stats).
+- Best employee: unchanged. Rewards > Employee of the Month uses the Scorecard grade, attendance rules and the serious-safety block.
+- [HR TO CONFIRM] 5S points per person (3), blank-sheet size, 80% coverage rule, Sundays skipped, category short codes (S, SS, 5S, E).
+- Tests: `python3 tests/walkround_test.py` (browser, dummy data); `node tests/e2e.js` still passes.
+
+## Phase 18: modern navigation and global feature search
+- Added a global feature search in the top bar. It searches registered module screens and aliases (not employee records), opens the selected screen, supports arrow/Enter/Escape navigation, and Ctrl+K or / to focus.
+- Reworked the navigation icon system to use consistent compact glyphs and visual icon tiles, retaining existing menu groups and route definitions.
+- Updated the application shell, sidebar, active navigation, tiles, cards, buttons, form controls and search results with a responsive modern visual style.
+- Search and navigation are generated from the registered modules so newly added module screens are included automatically.
+- Automated browser coverage added for feature search and keyboard shortcut. Test with dummy data before normal rollout.
+
+
+## Phase 19: red/coral theme and category navigation
+- Updated the visual theme to the supplied Sangam red (#CD1C18) and coral (#FFA896) reference.
+- Sidebar feature groups and Home feature categories are now expandable/collapsible; each category shows its registered features when opened.
+- Selecting a feature automatically expands its category in the sidebar. Global feature search remains available.
+- Existing module routes, data stores, and business logic are unchanged.
+
+
+## Phase 23: Attendance Star rules
+- Daily stars rank by arrival offset (IN - shift start), with early arrival capped by eom.earlyCap; ties go to more work beyond the full-day minimum; rank <= eom.starCount receives a star.
+- Work on weekly offs and holidays is counted by the worked status. No-punch off days remain weekly offs / holidays. Monthly total adds unrounded components and rounds once to 2 decimals.
+- Late and early-out are no longer waived on weekly offs; only a WAIVE holiday waives them. Recalculate saved attendance (Upload > Recalculate) to apply this to old records.
+- October 2026 workbook comparison: 127/129 employees match; two next-day OUT rows remain NEXT_DAY_REVIEW for manual review. See tests/compare_with_workbook.js.
+- Tests: node tests/attendance_star_rules_test.js and node tests/compare_with_workbook.js <workbook> <YYYY-MM>. Not browser-tested.
+ 
+## Phase 23: Attendance Star rules (replaces the older rules where they differed)
+- Checked against Attendance_Star.xlsm (October 2026, 129 employees, 3,999 rows) with dummy-free local scripts; the workbook is not in the repo.
+- `eom_rules.js` daily star: rank by arrival offset (IN - shift start, early counted at most `eom.earlyCap` minutes), tie = more work beyond the shift full-day minimum; rank = 1 + people strictly better; rank <= `eom.starCount` gets a star. Before: early credit only, so 09:01 and 09:03 tied.
+- `eom_rules.js` monthly: work on a weekly off or holiday is counted by what was worked (full / half / short) and in expected days; only no-punch off days count as weekly off / holiday. Total = unrounded points added, rounded once to 2 decimals.
+- `attendance_rules.js`: late and early-out are no longer waived on weekly offs; only a WAIVE holiday waives them. Recalculate saved attendance (Upload > Recalculate) to apply this to old records.
+- Result for October: status counts match the workbook (half 224, short 68, weekly off 419, no punch 495, incomplete 26); 31 Oct: 129 counted, 115 with IN, 104 full, 7 half, 2 short, 2 incomplete, 14 no punch, 64 late, 39 early, 6 stars (F121, B027, B009, A004, A001, A020 tied at rank 5); 43 eligible; rank 1 A026 90.15. 127 of 129 employees match on every count and score.
+- Known difference kept on purpose: two rows (A012 and B023, 01-10 IN 09:00, OUT next day) are NEXT_DAY_REVIEW here. The workbook ignores the OUT date and counts them FULL_DAY (work shown as 24 h less than the machine). Resolve them in the Review queue; then those two employees match too. [HR TO CONFIRM] whether to copy the workbook instead.
+- Tests: `node tests/attendance_star_rules_test.js` (dummy data); `node tests/compare_with_workbook.js <workbook> <YYYY-MM>` compares any saved Attendance_Star.xlsm with the HRMS (reads the file, stores nothing).
+- Payroll, incentives and the register read the same status, late and early fields, so they now follow these rules. Not tested in a browser.
+
+
+## Attendance range deletion (added on supabase-migration)
+- Attendance Register includes a permanent delete-by-date-range panel. Preview shows the number of records in the inclusive date range; confirmation requires a reason.
+- The operation deletes all matching attendance rows (including inactive rows) from local IndexedDB and records a minimal audit entry (employee code, attendance date and reason; punch details are not copied into the audit log).
+- Deletion is blocked if any affected month is locked or has an Approved payroll run. Unlock the month / reopen payroll first.
+- Supabase sync writes a minimal `_deleted` tombstone for the attendance record ID, replacing the attendance payload. Other browsers apply the tombstone locally, preventing deleted attendance from being restored by reconciliation. The tombstone metadata remains in `hrms_records` to preserve deletion state across devices; the attendance content is removed.
+- Take a backup before using permanent deletion. Test with dummy data first; no production attendance has been deleted by this code change.
+
+
+## Attendance Star workbook parity module (Phase 16)
+- Added `js/modules/attendance_star_parity.js`, loaded after all attendance, leave, register, Employee of the Month, rewards and payroll dependencies, immediately before `core/boot.js`.
+- Adds the workbook's data-check panel, month-end closing checklist, history/archive, year/quarter/custom rollups, employee trends, punctuality and discipline lists, department dashboard, weekly star recognition, attendance-based payroll inputs/CSV, settings and troubleshooting.
+- Registers stores `astar_close`, `astar_history` and `astar_eom`; no existing stores are replaced. Existing Attendance Star scoring is extended through `HR.eom`.
+- Compatibility repair: archive removal uses audited deactivation because the HRMS data layer restricts permanent deletion to attendance. Re-archiving reuses inactive archive rows so the unique IndexedDB keys remain valid.
+- New module is integrated on `main` only. The Supabase migration branch has not been changed; transfer after review/approval.
+- Validation so far: JavaScript syntax check passed locally; browser workflow and real-data parity tests remain to be run with dummy data before production use.

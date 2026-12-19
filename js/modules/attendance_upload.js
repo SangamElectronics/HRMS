@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var U = HR.util, h = HR.h, A = HR.attendance;
+  var U = HR.util, h = HR.h, A = HR.attendance, L = HR.leave;
   var STORE = 'attendance';
   var blank = A.blank;
   var COMPARE = ['name', 'shift', 'inDate', 'inTime', 'outDate', 'outTime', 'flag1', 'flag2',
