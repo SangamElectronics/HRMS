@@ -218,7 +218,9 @@
     if (rec.leftDate && blank(rec.exitReason)) {
       throw mkErr('Please choose an exit reason when a leaving date is entered.', 'exitReason');
     }
-    return rec;
+    // crud.saveRecord treats a truthy return as a validation error message.
+    // The record has already been normalized in place, so return null on success.
+    return null;
   }
 
   // ---------- print one profile ----------
