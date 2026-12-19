@@ -210,7 +210,7 @@
   HR.home = {
     title: 'Overview',
     render: function (box) {
-      var S = HR.settings, logo = 'sun-power-logo.svg';
+      var S = HR.settings, logo = './sun-power-logo.svg?v=20261219';
       box.appendChild(h('div', { class: 'home-head' }, [
         h('img', { src: logo, alt: 'Sun Power — Total Power Solution' }),
         h('div', {}, [h('h2', { text: 'SUN POWER' }), h('div', { class: 'muted', text: 'Total Power Solution · Today: ' + U.fmtDate(Date.now()) })])
