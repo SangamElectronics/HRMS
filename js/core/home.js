@@ -8,8 +8,8 @@
     render: function (box) {
       var S = HR.settings, logo = 'assets/sun-power-logo.svg';
       box.appendChild(h('div', { class: 'home-head' }, [
-        logo ? h('img', { src: logo, alt: '' }) : null,
-        h('div', {}, [h('h2', { text: S.get('company.name') || 'HR System' }), h('div', { class: 'muted', text: 'Today: ' + U.fmtDate(Date.now()) })])
+        h('img', { src: logo, alt: 'Sun Power — Total Power Solution' }),
+        h('div', {}, [h('h2', { text: 'SUN POWER' }), h('div', { class: 'muted', text: 'Total Power Solution · Today: ' + U.fmtDate(Date.now()) })])
       ]));
 
       if (!HR.excel.available()) {
