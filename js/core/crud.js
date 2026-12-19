@@ -17,6 +17,8 @@
      rowActions      extra buttons [{label, onClick(row, table), show(row)}]
      canAdd, canEdit, canDeactivate, importable   (all default true)
      note            short help text shown above the table
+     cards(row)      optional: returns a Node for the card layout; adds a Cards / Table switch
+     view(row, api)  optional: replaces the View dialog; api {edit(row), history(), labelOf(row)}
    A field with unique:true is checked for duplicates (case-insensitive) before saving. */
 (function () {
   'use strict';
@@ -70,6 +72,7 @@
           });
         }
         function view(row) {
+          if (o.view) return o.view(row, { edit: edit, history: function () { return HR.audit.forRecord(o.store, row.id, 8); }, labelOf: labelOf });
           var extra = HR.audit.forRecord(o.store, row.id, 8).then(function (list) {
             var box = h('div', { class: 'hist' }, [h('h4', { text: 'Recent history' })]);
             if (!list.length) box.appendChild(h('div', { class: 'muted', text: 'No history yet.' }));
@@ -138,7 +141,7 @@
         table = HR.table.create({
           container: container, title: o.title, exportName: o.exportName || o.title, columns: columns, load: loader,
           filters: o.filters, searchFields: o.searchFields, defaultSort: o.defaultSort,
-          actions: actions, toolbarExtra: extra, emptyText: o.emptyText || ('No ' + o.singular + ' records yet. Use "Add ' + o.singular + '" or "Import Excel".')
+          actions: actions, toolbarExtra: extra, cards: o.cards, emptyText: o.emptyText || ('No ' + o.singular + ' records yet. Use "Add ' + o.singular + '" or "Import Excel".')
         });
       }
     };
