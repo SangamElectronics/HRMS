@@ -71,7 +71,7 @@
 
   // ---------- fields (form, import, view, Excel) ----------
   var FIELDS = [
-    { key: 'empCode', label: 'Employee code', type: 'text', required: true, maxLength: 20, unique: true,
+    { section: 'Basic details', key: 'empCode', label: 'Employee code', type: 'text', required: true, maxLength: 20, unique: true,
       aliases: ['Emp Code', 'Code', 'Employee ID', 'Emp ID'], example: 'SE0001',
       hint: 'Same as the biometric (attendance machine) ID.' },
     { key: 'name', label: 'Full name', type: 'text', required: true, maxLength: 80,
@@ -87,7 +87,7 @@
     { key: 'email', label: 'Email', type: 'email' },
     { key: 'address', label: 'Address', type: 'textarea', span: 2, maxLength: 300 },
 
-    { key: 'department', label: 'Department', type: 'select', required: true,
+    { section: 'Job details', key: 'department', label: 'Department', type: 'select', required: true,
       options: HR.lists.optionsFn('departments') },
     { key: 'designation', label: 'Designation', type: 'select', options: HR.lists.optionsFn('designations') },
     { key: 'group', label: 'Group', type: 'select', options: HR.lists.optionsFn('groups'),
@@ -110,11 +110,11 @@
     { key: 'confirmationDate', label: 'Confirmation date', type: 'date',
       hint: 'Leave blank while on probation.' },
 
-    { key: 'emergencyName', label: 'Emergency contact name', type: 'text', maxLength: 80 },
+    { section: 'Emergency contact', key: 'emergencyName', label: 'Emergency contact name', type: 'text', maxLength: 80 },
     { key: 'emergencyRelation', label: 'Emergency contact relation', type: 'text', maxLength: 40 },
     { key: 'emergencyPhone', label: 'Emergency contact phone', type: 'phone' },
 
-    { key: 'aadhaar', label: 'Aadhaar no', type: 'text', maxLength: 20, note: 'Sensitive' },
+    { section: 'Statutory and bank details', key: 'aadhaar', label: 'Aadhaar no', type: 'text', maxLength: 20, note: 'Sensitive' },
     { key: 'pan', label: 'PAN', type: 'text', maxLength: 20, note: 'Sensitive' },
     { key: 'uan', label: 'UAN (PF)', type: 'text', maxLength: 20 },
     { key: 'esicNo', label: 'ESIC no', type: 'text', maxLength: 20 },
@@ -122,7 +122,7 @@
     { key: 'bankAccount', label: 'Bank account no', type: 'text', maxLength: 30, note: 'Sensitive' },
     { key: 'ifsc', label: 'IFSC', type: 'text', maxLength: 20 },
 
-    { key: 'leftDate', label: 'Date of leaving', type: 'date', aliases: ['End date'],
+    { section: 'Leaving', key: 'leftDate', label: 'Date of leaving', type: 'date', aliases: ['End date'],
       hint: 'Fill only when the employee leaves, then deactivate the record.' },
     { key: 'exitReason', label: 'Exit reason', type: 'select', options: HR.lists.optionsFn('exitReasons') },
     { key: 'remarks', label: 'Remarks', type: 'textarea', span: 2, maxLength: 500 }
@@ -178,7 +178,9 @@
   // ---------- list screen columns ----------
   var COLUMNS = [
     { key: 'empCode', label: 'Code' },
-    { key: 'name', label: 'Name' },
+    { key: 'name', label: 'Name', value: function (r) { return r.name || ''; }, render: function (r) {
+      return h('span', { class: 'person' }, [HR.ui.avatar(r.name, r.photo, 'sm'), h('span', { class: 'person-name', text: r.name || '' })]);
+    } },
     { key: 'department', label: 'Department' },
     { key: 'designation', label: 'Designation' },
     { key: 'group', label: 'Group' },
@@ -237,6 +239,81 @@
         h('table', { class: 'print-table', style: { width: '100%' } }, rows)]),
       orientation: 'portrait'
     });
+  }
+
+
+  // ---------- directory card and profile page ----------
+  function employeeCard(r) {
+    return h('div', { class: 'dcard-main' }, [
+      h('div', { class: 'dcard-top' }, [
+        HR.ui.avatar(r.name, r.photo, 'lg'),
+        h('div', { class: 'dcard-id' }, [h('strong', { text: r.name || '' }), h('span', { class: 'muted', text: r.designation || 'No designation' })]),
+        HR.ui.badge(isActive(r) ? 'Active' : 'Inactive', isActive(r) ? 'ok' : 'off')
+      ]),
+      h('dl', { class: 'dcard-facts' }, [
+        h('dt', { text: 'Code' }), h('dd', { text: r.empCode || '' }),
+        h('dt', { text: 'Department' }), h('dd', { text: r.department || '\u2014' }),
+        h('dt', { text: 'Mobile' }), h('dd', { text: r.mobile || '\u2014' }),
+        h('dt', { text: 'Joined' }), h('dd', { text: r.joinDate ? U.fmtDate(r.joinDate) + ' (' + tenure(r) + ')' : '\u2014' })
+      ])
+    ]);
+  }
+
+  var PROFILE_TABS = [
+    { id: 'job', label: 'Job', keys: ['empCode', 'department', 'designation', 'group', 'employmentType', 'workLocation', 'manager', 'joinDate', 'confirmationDate', 'shift', 'weeklyOff1', 'weeklyOff2', 'nthOffDay', 'nthOffWeeks', 'altOffDay', 'altOffRef', 'leftDate', 'exitReason'] },
+    { id: 'personal', label: 'Personal', keys: ['nameLocal', 'fatherName', 'gender', 'dob', 'bloodGroup', 'mobile', 'altPhone', 'email', 'address', 'emergencyName', 'emergencyRelation', 'emergencyPhone', 'remarks'] },
+    { id: 'ids', label: 'Bank and IDs', keys: ['aadhaar', 'pan', 'uan', 'esicNo', 'bankName', 'bankAccount', 'ifsc'] }
+  ];
+
+  function openProfile(row, api) {
+    var panes = {}, tabBar = h('div', { class: 'tabs', role: 'tablist' }), body = h('div', {});
+    function listFor(keys) {
+      var dl = h('dl', { class: 'viewlist' });
+      keys.forEach(function (k) {
+        var f = FIELD_BY_KEY[k]; if (!f) return;
+        var v = HR.form.display(f, row[k]);
+        dl.appendChild(h('dt', { text: f.label })); dl.appendChild(h('dd', { class: f.type === 'textarea' ? 'pre' : '', text: v === '' || v == null ? '\u2014' : String(v) }));
+      });
+      return dl;
+    }
+    PROFILE_TABS.forEach(function (t) { panes[t.id] = listFor(t.keys); });
+    var hist = h('div', { class: 'hist-list' }, [HR.ui.skeleton(3)]);
+    panes.history = hist;
+    api.history().then(function (list) {
+      hist.innerHTML = '';
+      if (!list.length) { hist.appendChild(HR.ui.empty('history', 'No changes recorded yet', 'Edits to this profile will be listed here with the reason.')); return; }
+      list.forEach(function (e) {
+        var d = HR.audit.describe(e);
+        hist.appendChild(h('div', { class: 'hist-row' }, [h('span', { class: 'muted', text: U.fmtDateTime(e.ts) + ' \u00B7 ' + e.action + ': ' }), d + (e.reason ? ' (Reason: ' + e.reason + ')' : '')]));
+      });
+    });
+    var tabs = PROFILE_TABS.concat([{ id: 'history', label: 'History' }]);
+    function show(id) {
+      body.innerHTML = ''; body.appendChild(panes[id]);
+      Array.prototype.forEach.call(tabBar.children, function (b) { var on = b.getAttribute('data-tab') === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+    }
+    tabs.forEach(function (t) { tabBar.appendChild(h('button', { type: 'button', class: 'tab', role: 'tab', 'data-tab': t.id, text: t.label, onClick: function () { show(t.id); } })); });
+    var head = h('div', { class: 'profile-head' }, [
+      HR.ui.avatar(row.name, row.photo, 'xl'),
+      h('div', { class: 'profile-id' }, [
+        h('h3', { text: row.name || '' }),
+        h('div', { class: 'muted', text: [row.designation, row.department].filter(Boolean).join(' \u00B7 ') || 'No designation or department set' }),
+        h('div', { class: 'profile-chips' }, [
+          HR.ui.badge(isActive(row) ? 'Active' : 'Inactive', isActive(row) ? 'ok' : 'off'),
+          h('span', { class: 'chip', text: row.empCode || '' }),
+          row.joinDate ? h('span', { class: 'chip', text: 'Joined ' + U.fmtDate(row.joinDate) + ' \u00B7 ' + tenure(row) }) : null
+        ])
+      ])
+    ]);
+    HR.ui.dialog({
+      title: 'Employee profile', size: 'lg', body: h('div', {}, [head, tabBar, body]),
+      buttons: [
+        { label: 'Print profile', onClick: function () { printProfile(row); } },
+        { label: 'Edit', kind: 'primary', onClick: function (d) { d.close(); api.edit(row); } },
+        { label: 'Close' }
+      ]
+    });
+    show('job');
   }
 
   // ---------- summary screen ----------
@@ -404,6 +481,7 @@
         exportName: 'employees', labelOf: labelOf, keyField: 'empCode',
         beforeSave: beforeSave, importFields: IMPORT_FIELDS, importRows: importRows,
         rowActions: [{ label: 'Print profile', onClick: function (row) { printProfile(row); } }],
+        cards: employeeCard, view: openProfile,
         note: 'Aadhaar, PAN, UAN, ESIC and bank details are stored only in this browser. Take regular backups.'
       }),
       summary: { title: 'Employee summary & checks', render: summary }
