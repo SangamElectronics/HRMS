@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sangam HRMS</title>
+<title>Sangam Electronics HRMS</title>
+<script>/* apply the saved colour theme before the page paints, so there is no flash */
+try { var t = localStorage.getItem('hrms.theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/print.css">
 </head>
 <body>
@@ -13,12 +17,20 @@
 <div id="boot">Loading HR system…</div>
 
 <div id="shell" hidden>
-  <aside id="menu">
+  <aside id="menu" aria-label="Main navigation">
     <div id="brand"></div>
     <nav id="nav"></nav>
   </aside>
+  <div id="nav-scrim"></div>
   <main id="main">
-    <header id="topbar"><div class="topbar-title"><span class="topbar-kicker">SANGAM ELECTRONICS</span><h1 id="page-title">Home</h1></div><div id="feature-search" class="feature-search"><span class="feature-search-glass" aria-hidden="true">⌕</span><input type="search" id="feature-search-input" placeholder="Search all HRMS features…" autocomplete="off" aria-label="Search all HRMS features" aria-haspopup="listbox" aria-expanded="false" aria-controls="feature-search-results"><kbd>Ctrl K</kbd><div id="feature-search-results" class="feature-search-results" role="listbox" hidden></div></div><span class="topbar-status">HR workspace</span></header>
+    <header id="topbar">
+      <button type="button" id="nav-toggle" class="icon-btn" aria-label="Show or hide the menu" aria-expanded="true" aria-controls="menu"></button>
+      <div class="topbar-title"><span class="topbar-crumb" id="page-crumb"></span><h1 id="page-title">Overview</h1></div>
+      <div class="topbar-spacer"></div>
+      <div id="feature-search" class="feature-search"><span class="feature-search-glass" aria-hidden="true"></span><input type="search" id="feature-search-input" placeholder="Search screens and tasks" autocomplete="off" aria-label="Search all HRMS features" aria-haspopup="listbox" aria-expanded="false" aria-controls="feature-search-results"><kbd>Ctrl K</kbd><div id="feature-search-results" class="feature-search-results" role="listbox" hidden></div></div>
+      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch between light and dark mode"></button>
+      <div class="topbar-user"><span class="avatar sm" aria-hidden="true">HR</span><span class="topbar-user-copy"><strong>HR Admin</strong><span>Sangam Electronics</span></span></div>
+    </header>
     <section id="screen"></section>
     <footer id="creator-note" aria-label="Application creator"><span class="creator-note-mark">✦</span><span class="creator-note-label">Crafted by</span><strong>Akshar Pandav</strong></footer>
   </main>
@@ -29,6 +41,7 @@
 
 <!-- 1. Library (download once, see HANDOVER.md) -->
 <script src="lib/xlsx.full.min.js"></script>
+<script src="lib/lucide.min.js"></script>
 
 <!-- 2. Core. Keep this order. -->
 <script src="js/core/utils.js"></script>
@@ -39,6 +52,8 @@
 <script src="js/core/data.js"></script>
 <script src="js/core/settings.js"></script>
 <script src="js/core/lists.js"></script>
+<script src="js/core/icons.js"></script>
+<script src="js/core/charts.js"></script>
 <script src="js/core/ui.js"></script>
 <script src="js/core/form.js"></script>
 <script src="js/core/table.js"></script>

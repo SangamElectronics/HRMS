@@ -48,7 +48,7 @@
       class: 'inp search', type: 'search', placeholder: 'Search…',
       onInput: U.debounce(function () { state.q = search.value; state.page = 1; draw(); }, 150)
     });
-    toolbar.appendChild(search);
+    toolbar.appendChild(h('span', { class: 'search-box' }, [HR.icon('search', { size: 16 }), search]));
 
     (o.filters || []).forEach(function (f) {
       var sel = h('select', { class: 'inp sm', onChange: function () { state.filters[f.key] = sel.value; state.page = 1; draw(); } });
@@ -69,11 +69,24 @@
     }
 
     toolbar.appendChild(h('span', { class: 'grow' }));
+    var viewMode = (o.cards && localStorage.getItem('hrms.view.' + (o.exportName || o.title)) === 'table') ? 'table' : (o.cards ? 'cards' : 'table');
+    if (o.cards) {
+      var seg = h('span', { class: 'seg-toggle', role: 'group', 'aria-label': 'Choose how the list is shown' });
+      [['cards', 'layout-grid', 'Cards'], ['table', 'list', 'Table']].forEach(function (m) {
+        var b = h('button', { type: 'button', class: 'seg-btn', title: m[2] + ' view', 'aria-pressed': String(viewMode === m[0]), onClick: function () {
+          viewMode = m[0]; try { localStorage.setItem('hrms.view.' + (o.exportName || o.title), m[0]); } catch (e) { /* ignore */ }
+          Array.prototype.forEach.call(seg.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          draw();
+        } }, [HR.icon(m[1], { size: 15 }), m[2]]);
+        seg.appendChild(b);
+      });
+      toolbar.appendChild(seg);
+    }
     (o.toolbarExtra || []).forEach(function (b) {
       toolbar.appendChild(h('button', { type: 'button', class: 'btn ' + (b.kind || ''), text: b.label, onClick: function () { b.onClick(T); } }));
     });
-    toolbar.appendChild(h('button', { type: 'button', class: 'btn', text: 'Export Excel', onClick: function () { T.exportExcel(); } }));
-    toolbar.appendChild(h('button', { type: 'button', class: 'btn', text: 'Print', onClick: function () { T.print(); } }));
+    toolbar.appendChild(h('button', { type: 'button', class: 'btn', onClick: function () { T.exportExcel(); } }, [HR.icon('download', { size: 15 }), 'Export Excel']));
+    toolbar.appendChild(h('button', { type: 'button', class: 'btn', onClick: function () { T.print(); } }, [HR.icon('printer', { size: 15 }), 'Print']));
 
     var scroller = h('div', { class: 'tbl-scroll' }), pager = h('div', { class: 'pager' });
     root.appendChild(toolbar); root.appendChild(scroller); root.appendChild(pager);
@@ -136,7 +149,8 @@
       var hr = h('tr');
       cols.forEach(function (c) {
         var arrow = sort && sort.key === c.key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '';
-        var th = h('th', { class: (c.align === 'right' ? 'r ' : '') + (c.sortable === false ? '' : 'sortable'), text: c.label + arrow });
+        var th = h('th', { class: (c.align === 'right' ? 'r ' : '') + (c.sortable === false ? '' : 'sortable'), text: c.label + arrow, scope: 'col' });
+        if (sort && sort.key === c.key) th.setAttribute('aria-sort', sort.dir === 'asc' ? 'ascending' : 'descending');
         if (c.sortable !== false) th.addEventListener('click', function () {
           sort = sort && sort.key === c.key ? { key: c.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: 'asc' };
           draw();
@@ -148,7 +162,11 @@
       var tb = h('tbody');
       slice.forEach(function (r) {
         var tr = h('tr', { class: (o.rowClass ? o.rowClass(r) : '') + (r.active === false ? ' inactive' : '') });
-        cols.forEach(function (c) { tr.appendChild(h('td', { class: c.align === 'right' ? 'r' : '' }, [cellNode(c, r)])); });
+        cols.forEach(function (c) {
+          var td = h('td', { class: c.align === 'right' ? 'r' : '' }, [cellNode(c, r)]);
+          if (td.textContent.length > 36) td.title = td.textContent;       /* full text on hover when the cell is shortened */
+          tr.appendChild(td);
+        });
         if (o.actions && o.actions.length) {
           var td = h('td', { class: 'act-col' });
           o.actions.forEach(function (a) {
@@ -162,8 +180,24 @@
       });
       var table = h('table', { class: 'dt' }, [h('thead', {}, [hr]), tb]);
       scroller.innerHTML = '';
-      scroller.appendChild(table);
-      if (!slice.length) scroller.appendChild(h('div', { class: 'empty', text: !loaded ? 'Loading…' : (rows.length ? 'No records match your search or filters.' : (o.emptyText || 'No records yet.')) }));
+      scroller.classList.toggle('as-cards', viewMode === 'cards');
+      if (viewMode === 'cards' && slice.length) {
+        scroller.appendChild(h('div', { class: 'card-grid' }, slice.map(function (r) {
+          var foot = h('div', { class: 'dcard-actions' });
+          (o.actions || []).forEach(function (a) {
+            if (a.show && !a.show(r)) return;
+            foot.appendChild(h('button', { type: 'button', class: 'btn sm ' + (a.kind || ''), text: a.label, onClick: function (e) { e.stopPropagation(); a.onClick(r, T); } }));
+          });
+          return h('article', { class: 'dcard' + (r.active === false ? ' inactive' : '') }, [o.cards(r), foot]);
+        })));
+      } else scroller.appendChild(table);
+      if (!slice.length) {
+        if (!loaded) scroller.appendChild(h('div', { class: 'empty' }, [HR.ui.skeleton(4)]));
+        else if (rows.length) scroller.appendChild(h('div', { class: 'empty' }, [HR.ui.empty('search-x', 'No records match', 'Clear the search or change a filter to see more.', { label: 'Clear search and filters', onClick: function () {
+          search.value = ''; state.q = ''; (o.filters || []).forEach(function (f) { state.filters[f.key] = ''; filterEls[f.key].value = ''; }); state.page = 1; draw();
+        } })]));
+        else scroller.appendChild(h('div', { class: 'empty' }, [HR.ui.empty('inbox', o.emptyText || 'No records yet', 'Added records will appear in this list.')]));
+      }
 
       pager.innerHTML = '';
       var from = total ? (ps ? (state.page - 1) * ps + 1 : 1) : 0, to = ps ? Math.min(total, state.page * ps) : total;
@@ -173,9 +207,9 @@
         [10, 25, 50, 100, 0].map(function (n) { return h('option', { value: n, text: n ? n + ' per page' : 'All rows', selected: n === ps }); }));
       pager.appendChild(sz);
       if (pages > 1) {
-        pager.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Previous', disabled: state.page <= 1, onClick: function () { state.page--; draw(); } }));
+        pager.appendChild(h('button', { type: 'button', class: 'btn sm', disabled: state.page <= 1, onClick: function () { state.page--; draw(); } }, [HR.icon('chevron-left', { size: 14 }), 'Previous']));
         pager.appendChild(h('span', { text: 'Page ' + state.page + ' of ' + pages }));
-        pager.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Next', disabled: state.page >= pages, onClick: function () { state.page++; draw(); } }));
+        pager.appendChild(h('button', { type: 'button', class: 'btn sm', disabled: state.page >= pages, onClick: function () { state.page++; draw(); } }, ['Next', HR.icon('chevron-right', { size: 14 })]));
       }
     }
 

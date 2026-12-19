@@ -164,6 +164,7 @@
     var grid = h('div', { class: 'form cols' + (opts.cols || 1) });
     fields.forEach(function (f) {
       var c = control(f, values[f.key]), err = h('div', { class: 'ferr' });
+      if (f.section) grid.appendChild(h('h4', { class: 'form-section', text: f.section }));   /* optional heading that starts a group of fields */
       var wrap = h('div', { class: 'fld' + (f.span === 2 ? ' span2' : '') }, [
         f.type === 'checkbox' ? null : h('label', { class: 'lbl', for: c.id }, [f.label, f.required ? h('span', { class: 'req', text: ' *' }) : null]),
         c.el,
