@@ -277,6 +277,9 @@
       h('div', { class: 'brand-name', text: name }),
       h('div', { class: 'brand-sub', text: 'HRMS' })
     ]));
+    b.appendChild(h('img', { src: 'assets/sun-power-logo.svg', alt: 'Sun Power — Total Power Solution' }));
+    b.appendChild(h('div', { class: 'brand-name', text: 'SUN POWER' }));
+    b.appendChild(h('div', { class: 'brand-sub', text: 'Total Power Solution · HR System' }));
   };
 
   function find() {
