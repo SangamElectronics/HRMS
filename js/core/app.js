@@ -260,7 +260,7 @@
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); }
     });
   };
-  /* Company logo and name at the top of the menu. Call again after Settings change. */
+  /* Company identity in the menu; use the configured monogram and text only. */
   App.refreshBrand = function () {
     var S = HR.settings, b = document.getElementById('brand'), name = S.get('company.name') || 'Sangam Electronics';
     var logo = S.get('company.logo');   /* set in Settings; without one the monogram is shown */

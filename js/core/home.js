@@ -210,6 +210,11 @@
   HR.home = {
     title: 'Overview',
     render: function (box) {
+      var S = HR.settings;
+      box.appendChild(h('div', { class: 'home-head' }, [
+        h('div', {}, [h('h2', { text: 'SUN POWER' }), h('div', { class: 'muted', text: 'Total Power Solution · Today: ' + U.fmtDate(Date.now()) })])
+      ]));
+
       if (!HR.excel.available()) {
         box.appendChild(h('div', { class: 'err-box', text: 'The Excel library is missing. Save xlsx.full.min.js in the lib folder to use Excel import and export.' }));
       }

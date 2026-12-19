@@ -21,7 +21,7 @@ function sheet(file, rows) {
   await page.addInitScript(() => { window.print = () => {}; localStorage.setItem('hrms.cloud.off', '1'); /* test the app in local mode */ });
   await page.goto(APP); await page.waitForSelector('#shell:not([hidden])');
   /* Phase 18: global feature search and keyboard shortcut */
-  const finder = page.locator('#feature-search-input');
+  const finder = page.locator('#feature-search').locator('input[type="search"]');
   await finder.fill('salary'); await page.waitForTimeout(180);
   const searchResults = page.locator('#feature-search-results .feature-result');
   ok(await searchResults.count() > 0, 'P18 global search finds salary functions', await searchResults.count());
