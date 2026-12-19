@@ -221,8 +221,9 @@
   App.refreshBrand = function () {
     var S = HR.settings, b = document.getElementById('brand');
     b.innerHTML = '';
-    b.appendChild(h('div', { class: 'brand-name', text: S.get('company.name') || 'HR System' }));
-    b.appendChild(h('div', { class: 'brand-sub', text: 'HR System' }));
+    b.appendChild(h('img', { src: 'assets/sun-power-logo.svg', alt: 'Sun Power — Total Power Solution' }));
+    b.appendChild(h('div', { class: 'brand-name', text: 'SUN POWER' }));
+    b.appendChild(h('div', { class: 'brand-sub', text: 'Total Power Solution · HR System' }));
   };
 
   function find() {
