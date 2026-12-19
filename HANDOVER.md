@@ -147,3 +147,10 @@ HR to try with a real attendance report and employee sheet (never commit them), 
 - Compatibility repair: archive removal uses audited deactivation because the HRMS data layer restricts permanent deletion to attendance. Re-archiving reuses inactive archive rows so the unique IndexedDB keys remain valid.
 - New module is integrated on `main` only. The Supabase migration branch has not been changed; transfer after review/approval.
 - Validation so far: JavaScript syntax check passed locally; browser workflow and real-data parity tests remain to be run with dummy data before production use.
+
+## UI redesign (branch ui-redesign)
+- Frontend only: no store, setting, formula or business rule changed. Still plain HTML/CSS/JS, offline, no build step.
+- New: `css/design.css` (tokens, shell, components, dark mode; replaces the Phase 18-21 theme layers removed from `app.css`), `js/core/icons.js` (`HR.icon('users')`, bundled `lib/lucide.min.js`), `js/core/charts.js` (`HR.charts.muster/donut/hbars/trend`), `lib/fonts/inter-latin-wght-normal.woff2` (OFL licence beside it).
+- Changed core: `index.html` (shell), `app.js` (13 navigation sections mapped from modules; unmapped modules still appear; collapsible sidebar, mobile drawer, theme toggle), `home.js` (HR overview from real data), `ui.js` (`avatar, initials, skeleton, empty, statusChip`, toast icons), `table.js` (search icon, empty/loading states, optional `cards` view), `crud.js` (`cards`, `view` options), `form.js` (field `section` headings).
+- Modules touched: `employees.js` (avatar column, card directory, tabbed profile, form sections), `attendance.js` (status chips).
+- Sidebar logo shows only if Settings > company logo is set; `assets/sun-power-logo.svg` renders blank (its embedded image looks damaged).

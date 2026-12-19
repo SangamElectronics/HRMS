@@ -59,7 +59,7 @@
       { key: 'date', label: 'Date', type: 'date' }, { key: 'empCode', label: 'ID' }, { key: 'name', label: 'Name' },
       { key: 'shift', label: 'Shift' }, punch('in', 'IN'), punch('out', 'OUT'),
       dur('workMin', 'Work'), dur('lateMin', 'Late'), dur('earlyMin', 'Early'),
-      { key: 'status', label: 'Status' }, { key: 'note', label: 'Note' },
+      { key: 'status', label: 'Status', render: function (r) { return HR.ui.statusChip(r.status); }, value: function (r) { return r.status; } }, { key: 'note', label: 'Note' },
       { key: 'active', label: 'Record', type: 'active' }
     ],
     filters: [
