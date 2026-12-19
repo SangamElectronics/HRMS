@@ -260,7 +260,7 @@
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); }
     });
   };
-  /* Company logo and name at the top of the menu. Call again after Settings change. */
+  /* Company identity in the menu; use the configured monogram and text only. */
   App.refreshBrand = function () {
     var S = HR.settings, b = document.getElementById('brand'), name = S.get('company.name') || 'Sangam Electronics';
     var logo = S.get('company.logo');   /* set in Settings; without one the monogram is shown */
@@ -277,9 +277,6 @@
       h('div', { class: 'brand-name', text: name }),
       h('div', { class: 'brand-sub', text: 'HRMS' })
     ]));
-    b.appendChild(h('img', { src: 'assets/sun-power-logo.svg', alt: 'Sun Power — Total Power Solution' }));
-    b.appendChild(h('div', { class: 'brand-name', text: 'SUN POWER' }));
-    b.appendChild(h('div', { class: 'brand-sub', text: 'Total Power Solution · HR System' }));
   };
 
   function find() {
