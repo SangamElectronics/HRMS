@@ -187,7 +187,7 @@
           tableBox.appendChild(h('p', { class: 'hint', text: 'No saved attendance records were found for this employee in the selected date range.' }));
           return;
         }
-        HR.table.create({
+        var attendanceTable = HR.table.create({
           container: tableBox, title: 'Date-wise attendance details',
           columns: [
             { key: 'date', label: 'Date', type: 'date' }, { key: 'shift', label: 'Shift' },
@@ -276,6 +276,11 @@
             });
           }
         });
+        var reportActions = h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:12px 0' }, [
+          h('button', { type: 'button', class: 'btn primary', text: 'Export Full Report (Excel)', onClick: function () { attendanceTable.exportExcel(); } }),
+          h('button', { type: 'button', class: 'btn', text: 'Print Full Report / Save PDF', onClick: function () { attendanceTable.print(); } })
+        ]);
+        summary.appendChild(reportActions);
       }).catch(function (e) { summary.innerHTML = ''; tableBox.innerHTML = ''; HR.ui.toast('Could not load employee attendance: ' + e.message, 'err'); });
     }
     employeeSearch.addEventListener('input', function () {
