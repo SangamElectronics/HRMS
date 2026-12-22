@@ -238,9 +238,11 @@
       });
     }
     T.exportExcel = function () {
+      if (o.onExport) { o.onExport(T); return; }
       HR.excel.export({ filename: o.exportName || o.title || 'export', sheetName: o.title || 'Sheet1', columns: exportCols(), rows: T.getFiltered() });
     };
     T.print = function () {
+      if (o.onPrint) { o.onPrint(T); return; }
       var pc = cols.filter(function (c) { return !c.noPrint; });
       HR.print.table({
         title: o.title || 'List', subtitle: T.getFiltered().length + ' records',
