@@ -835,11 +835,20 @@
       late.forEach(function (r, i) { r.order = i + 1; r.repeat = r.lateCount >= rep ? 'Repeat' : ''; });
       early.forEach(function (r, i) { r.order = i + 1; r.repeat = r.earlyCount >= rep ? 'Repeat' : ''; });
       var b1 = box(holder), b2 = box(holder), b3 = box(holder);
-      T(b1, 'Top ' + topN + ' latecomers', [N('order', '#'), C('empCode', 'ID'), C('name', 'Name'), C('department', 'Department'), N('lateCount', 'Late days'), HM('lateMin', 'Total late'),
+      b1.appendChild(h('h3', { text: '1. Late Arrival Report' }));
+      b1.appendChild(note('Identifies employees who arrive after their scheduled shift start. The list is ranked by the number of late days; use it to spot recurring late arrivals.'));
+      b1.appendChild(note('How to read: Late days = number of late check-ins; Total late = accumulated delay; Avg late (min) = average delay per late day; On-time % = days without a late check-in as a share of days with an IN punch; Attendance % = attendance for the selected month; Repeat = late on the configured repeat-limit number of days or more.'));
+      T(b1, 'Employees with Frequent Late Arrivals — Top ' + topN, [N('order', '#'), C('empCode', 'ID'), C('name', 'Name'), C('department', 'Department'), N('lateCount', 'Late days'), HM('lateMin', 'Total late'),
         N('avgLate', 'Avg late (min)'), N('onTime', 'On-time %'), N('attPct', 'Attendance %'), C('repeat', 'Repeat?')], late.slice(0, topN), 'top_latecomers_' + b.month, { pageSize: topN });
-      T(b2, 'Top ' + topN + ' early-leavers', [N('order', '#'), C('empCode', 'ID'), C('name', 'Name'), C('department', 'Department'), N('earlyCount', 'Early-out days'), HM('earlyMin', 'Total early'),
+      b2.appendChild(h('h3', { text: '2. Early Departure Report' }));
+      b2.appendChild(note('Identifies employees who leave before their scheduled shift end. The list is ranked by the number of early departures; use it to spot recurring early-outs.'));
+      b2.appendChild(note('How to read: Early-out days = number of early departures; Total early = accumulated time left early; Avg early (min) = average minutes left early; Early-out % of days = early-out days divided by days with an IN punch; Attendance % = attendance for the selected month; Repeat = early-out on the configured repeat-limit number of days or more.'));
+      T(b2, 'Employees with Frequent Early Departures — Top ' + topN, [N('order', '#'), C('empCode', 'ID'), C('name', 'Name'), C('department', 'Department'), N('earlyCount', 'Early-out days'), HM('earlyMin', 'Total early'),
         N('avgEarly', 'Avg early (min)'), N('earlyRate', 'Early-out % of days'), N('attPct', 'Attendance %'), C('repeat', 'Repeat?')], early.slice(0, topN), 'top_early_leavers_' + b.month, { pageSize: topN });
-      T(b3, 'Punctuality compared with attendance (all employees)', [C('empCode', 'ID'), C('name', 'Name'), C('department', 'Department'), N('punched', 'Days with IN'), N('lateCount', 'Late days'),
+      b3.appendChild(h('h3', { text: '3. Overall Punctuality Report' }));
+      b3.appendChild(note('Shows every employee with an IN punch in the selected month and compares late arrivals and early departures against attendance. Use the Department filter to narrow the comparison.'));
+      b3.appendChild(note('How to read: Days with IN = days with a recorded check-in; Late days / Late % = count and share of check-in days with late arrival; Early-out days / Early-out % = count and share of check-in days with early departure; On-time % = check-in days without a late arrival; Attendance % = monthly attendance; Star days = days that earned an attendance star.'));
+      T(b3, 'Employee-wise Punctuality Performance', [C('empCode', 'ID'), C('name', 'Name'), C('department', 'Department'), N('punched', 'Days with IN'), N('lateCount', 'Late days'),
         N('lateRate', 'Late %'), N('earlyCount', 'Early-out days'), N('earlyRate', 'Early-out %'), N('onTime', 'On-time %'), N('attPct', 'Attendance %'), N('stars', 'Star days')],
         rows, 'punctuality_vs_attendance_' + b.month, { filters: deptFilter(), sort: { key: 'lateCount', dir: 'desc' } });
     });
@@ -1246,7 +1255,7 @@
       { screen: 'history', label: 'History & archive', icon: '🗄️' },
       { screen: 'rollup', label: 'Year / quarter report', icon: '📈' },
       { screen: 'trend', label: 'Employee trend', icon: '📉' },
-      { screen: 'discipline', label: 'Punctuality & discipline', icon: '⏱️' },
+      { screen: 'discipline', label: 'Punctuality & attendance analysis', icon: '⏱️' },
       { screen: 'dept', label: 'Department dashboard', icon: '🏢' },
       { screen: 'weekly', label: 'Weekly star recognition', icon: '⭐' },
       { screen: 'payroll', label: 'Payroll inputs & CSV', icon: '💰' },
@@ -1259,7 +1268,7 @@
       history: { title: 'History & archive', render: guarded('history', historyScreen) },
       rollup: { title: 'Year / quarter / custom report', render: guarded('rollup', rollupScreen) },
       trend: { title: 'Employee trend', render: guarded('trend', trendScreen) },
-      discipline: { title: 'Punctuality & discipline', render: guarded('discipline', disciplineScreen) },
+      discipline: { title: 'Punctuality & Attendance Analysis', render: guarded('discipline', disciplineScreen) },
       dept: { title: 'Department dashboard', render: guarded('dept', deptScreen) },
       weekly: { title: 'Weekly star recognition', render: guarded('weekly', weeklyScreen) },
       payroll: { title: 'Payroll inputs & CSV', render: guarded('payroll', payrollScreen) },
