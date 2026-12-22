@@ -199,7 +199,82 @@
           ],
           rows: rows, statusFilter: false, pageSize: 31, exportName: 'employee_attendance_' + code,
           printOrientation: 'landscape', searchFields: ['dateText', 'status', 'note', 'approverNote'],
-          defaultSort: { key: 'date', dir: 'desc' }
+          defaultSort: { key: 'date', dir: 'desc' },
+          onExport: function (table) {
+            var metrics = [
+              ['Employee', emp.name || code], ['Employee ID', code], ['Department', emp.department || ''],
+              ['Date range', U.fmtDate(from.value) + ' to ' + U.fmtDate(to.value)],
+              ['Saved attendance records', rows.length], ['Present records', present], ['Leave records', leave],
+              ['Absent records', absent], ['Needs review', review], ['Days with IN', punched],
+              ['Late days', lateRows.length], ['Late % of IN days', latePct + '%'], ['Total late', A.hm(late)],
+              ['Average late', avgLate + ' minutes'], ['Early-out days', earlyRows.length],
+              ['Early-out % of IN days', earlyPct + '%'], ['Total early', A.hm(early)],
+              ['Average early', avgEarly + ' minutes'], ['On-time %', onTimePct + '%'], ['Total work', A.hm(work)]
+            ];
+            var exportRows = metrics.map(function (m) {
+              return { section: 'Attendance Analysis', metric: m[0], value: m[1] };
+            });
+            table.getFiltered().forEach(function (r) {
+              exportRows.push({
+                section: 'Date-wise Attendance', date: U.fmtDate(r.date), shift: r.shift || '',
+                in: punch('in', 'IN').value(r), out: punch('out', 'OUT').value(r),
+                work: A.hm(r.workMin), late: A.hm(r.lateMin), early: A.hm(r.earlyMin),
+                status: r.status || '', review: r.review === 'Yes' ? 'Needs review' : 'OK',
+                remarks: r.note || '', approverNote: r.approverNote || ''
+              });
+            });
+            HR.excel.export({
+              filename: 'employee_attendance_full_report_' + code,
+              sheetName: 'Attendance Report',
+              columns: [
+                { label: 'Section', key: 'section' }, { label: 'Metric', key: 'metric' }, { label: 'Value', key: 'value' },
+                { label: 'Date', key: 'date' }, { label: 'Shift', key: 'shift' }, { label: 'IN', key: 'in' },
+                { label: 'OUT', key: 'out' }, { label: 'Work', key: 'work' }, { label: 'Late', key: 'late' },
+                { label: 'Early', key: 'early' }, { label: 'Status', key: 'status' }, { label: 'Review', key: 'review' },
+                { label: 'Remarks', key: 'remarks' }, { label: 'Approver note', key: 'approverNote' }
+              ], rows: exportRows
+            });
+          },
+          onPrint: function (table) {
+            var metrics = [
+              ['Employee', emp.name || code], ['Employee ID', code], ['Department', emp.department || '—'],
+              ['Date range', U.fmtDate(from.value) + ' to ' + U.fmtDate(to.value)],
+              ['Saved records', rows.length], ['Present records', present], ['Leave records', leave],
+              ['Absent records', absent], ['Needs review', review], ['Days with IN', punched],
+              ['Late days', lateRows.length], ['Late % of IN days', latePct + '%'],
+              ['Total late', A.hm(late)], ['Average late', avgLate + ' min'],
+              ['Early-out days', earlyRows.length], ['Early-out % of IN days', earlyPct + '%'],
+              ['Total early', A.hm(early)], ['Average early', avgEarly + ' min'],
+              ['On-time %', onTimePct + '%'], ['Total work', A.hm(work)]
+            ];
+            var body = h('div', {}, [
+              h('h3', { text: 'Employee Attendance Analysis' }),
+              h('table', { class: 'pr-table' }, [
+                h('tbody', {}, metrics.map(function (m) {
+                  return h('tr', {}, [h('th', { text: m[0] }), h('td', { text: String(m[1]) })]);
+                }))
+              ]),
+              h('h3', { text: 'Date-wise Attendance Details' }),
+              h('table', { class: 'pr-table' }, [
+                h('thead', {}, [h('tr', {}, ['Date','Shift','IN','OUT','Work','Late','Early','Status','Review','Remarks','Approver note'].map(function (x) { return h('th', { text: x }); }))]),
+                h('tbody', {}, table.getFiltered().map(function (r) {
+                  return h('tr', {}, [
+                    h('td', { text: U.fmtDate(r.date) }), h('td', { text: r.shift || '' }),
+                    h('td', { text: punch('in', 'IN').value(r) }), h('td', { text: punch('out', 'OUT').value(r) }),
+                    h('td', { text: A.hm(r.workMin) }), h('td', { text: A.hm(r.lateMin) }),
+                    h('td', { text: A.hm(r.earlyMin) }), h('td', { text: r.status || '' }),
+                    h('td', { text: r.review === 'Yes' ? 'Needs review' : 'OK' }),
+                    h('td', { text: r.note || '' }), h('td', { text: r.approverNote || '' })
+                  ]);
+                }))
+              ])
+            ]);
+            HR.print.page({
+              title: 'Employee Attendance Report',
+              subtitle: (emp.name || code) + ' (' + code + ') · ' + U.fmtDate(from.value) + ' to ' + U.fmtDate(to.value),
+              body: body, orientation: 'landscape'
+            });
+          }
         });
       }).catch(function (e) { summary.innerHTML = ''; tableBox.innerHTML = ''; HR.ui.toast('Could not load employee attendance: ' + e.message, 'err'); });
     }
