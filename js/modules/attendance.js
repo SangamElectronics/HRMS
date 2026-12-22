@@ -168,13 +168,20 @@
         var work = rows.reduce(function (n, r) { return n + (Number(r.workMin) > 0 ? Number(r.workMin) : 0); }, 0);
         var late = lateRows.reduce(function (n, r) { return n + Number(r.lateMin || 0); }, 0);
         var early = earlyRows.reduce(function (n, r) { return n + Number(r.earlyMin || 0); }, 0);
+        var punched = rows.filter(function (r) { return !blank(r.inTime); }).length;
+        var onTimePct = punched ? Math.round((punched - lateRows.length) / punched * 1000) / 10 : 0;
+        var latePct = punched ? Math.round(lateRows.length / punched * 1000) / 10 : 0;
+        var earlyPct = punched ? Math.round(earlyRows.length / punched * 1000) / 10 : 0;
+        var avgLate = lateRows.length ? Math.round(late / lateRows.length) : 0;
+        var avgEarly = earlyRows.length ? Math.round(early / earlyRows.length) : 0;
         summary.innerHTML = '';
         summary.appendChild(h('h3', { text: (emp.name || code) + ' — Attendance Overview' }));
         summary.appendChild(h('p', { class: 'hint', text: (emp.empCode || code) + (emp.department ? ' | ' + emp.department : '') + ' | ' + U.fmtDate(from.value) + ' to ' + U.fmtDate(to.value) + ' | ' + rows.length + ' saved record(s)' }));
         summary.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px;margin:12px 0' }, [
           card('Present records', present), card('Leave records', leave), card('Absent records', absent), card('Needs review', review),
-          card('Late days', lateRows.length), card('Early-out days', earlyRows.length), card('Total work', A.hm(work)),
-          card('Total late', A.hm(late)), card('Total early', A.hm(early))
+          card('Late days', lateRows.length), card('Late % of IN days', latePct + '%'), card('Total late', A.hm(late)), card('Avg late', avgLate + ' min'),
+          card('Early-out days', earlyRows.length), card('Early-out % of IN days', earlyPct + '%'), card('Total early', A.hm(early)), card('Avg early', avgEarly + ' min'),
+          card('On-time %', onTimePct + '%'), card('Total work', A.hm(work))
         ]));
         if (!rows.length) {
           tableBox.appendChild(h('p', { class: 'hint', text: 'No saved attendance records were found for this employee in the selected date range.' }));
