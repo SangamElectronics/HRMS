@@ -124,6 +124,106 @@
     }).catch(function (e) { HR.ui.toast('Could not open attendance: ' + e.message, 'err'); });
   }
 
+  /* Employee-wise attendance profile: date-range view and attendance analysis. */
+  function renderEmployeeProfile(container) {
+    container.innerHTML = '';
+    var employeeSearch = h('input', { type: 'text', placeholder: 'Search employee ID or name…', style: 'min-width:240px' });
+    var employeeSelect = h('select', { style: 'min-width:260px' }, [h('option', { value: '', text: 'Select employee' })]);
+    var from = h('input', {}), to = h('input', {});
+    from.type = 'date'; to.type = 'date';
+    var today = U.today(), monthStart = today.slice(0, 7) + '-01';
+    from.value = monthStart; to.value = today;
+    var statusLine = h('p', { class: 'hint', text: 'Select an employee and date range, then click View attendance. Analysis is calculated from saved attendance records in the selected range.' });
+    var summary = h('div', {}, []), tableBox = h('div', {}, []);
+    var employees = [], allAttendance = [];
+    function fillEmployees(list) {
+      employeeSelect.innerHTML = '';
+      employeeSelect.appendChild(h('option', { value: '', text: 'Select employee' }));
+      list.forEach(function (e) {
+        employeeSelect.appendChild(h('option', { value: String(e.empCode).toUpperCase(), text: e.empCode + ' — ' + e.name + (e.department ? ' (' + e.department + ')' : '') }));
+      });
+    }
+    function card(label, value) {
+      return h('div', { class: 'card', style: 'padding:12px;min-width:130px;flex:1' }, [
+        h('div', { class: 'muted', text: label }),
+        h('strong', { text: String(value) })
+      ]);
+    }
+    function show() {
+      var code = String(employeeSelect.value || '').toUpperCase();
+      if (!code) { HR.ui.toast('Select an employee first.', 'warn'); return; }
+      if (!from.value || !to.value || from.value > to.value) { HR.ui.toast('Choose a valid date range.', 'err'); return; }
+      summary.innerHTML = 'Calculating…'; tableBox.innerHTML = '';
+      HR.data.all(STORE).then(function (all) {
+        var rows = all.filter(function (r) {
+          return r.active !== false && String(r.empCode || '').toUpperCase() === code && r.date >= from.value && r.date <= to.value;
+        }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+        var emp = employees.filter(function (e) { return String(e.empCode).toUpperCase() === code; })[0] || {};
+        var present = rows.filter(function (r) { return ['FULL_DAY', 'HALF_DAY', 'SHORT_HOURS'].indexOf(r.status) >= 0; }).length;
+        var leave = rows.filter(function (r) { return String(r.status || '').indexOf('LEAVE-') === 0; }).length;
+        var absent = rows.filter(function (r) { return r.status === 'ABSENT'; }).length;
+        var review = rows.filter(function (r) { return r.review === 'Yes' || /REVIEW|INCOMPLETE/.test(String(r.status || '')); }).length;
+        var lateRows = rows.filter(function (r) { return Number(r.lateMin) > 0; });
+        var earlyRows = rows.filter(function (r) { return Number(r.earlyMin) > 0; });
+        var work = rows.reduce(function (n, r) { return n + (Number(r.workMin) > 0 ? Number(r.workMin) : 0); }, 0);
+        var late = lateRows.reduce(function (n, r) { return n + Number(r.lateMin || 0); }, 0);
+        var early = earlyRows.reduce(function (n, r) { return n + Number(r.earlyMin || 0); }, 0);
+        var punched = rows.filter(function (r) { return !blank(r.inTime); }).length;
+        var onTimePct = punched ? Math.round((punched - lateRows.length) / punched * 1000) / 10 : 0;
+        var latePct = punched ? Math.round(lateRows.length / punched * 1000) / 10 : 0;
+        var earlyPct = punched ? Math.round(earlyRows.length / punched * 1000) / 10 : 0;
+        var avgLate = lateRows.length ? Math.round(late / lateRows.length) : 0;
+        var avgEarly = earlyRows.length ? Math.round(early / earlyRows.length) : 0;
+        summary.innerHTML = '';
+        summary.appendChild(h('h3', { text: (emp.name || code) + ' — Attendance Overview' }));
+        summary.appendChild(h('p', { class: 'hint', text: (emp.empCode || code) + (emp.department ? ' | ' + emp.department : '') + ' | ' + U.fmtDate(from.value) + ' to ' + U.fmtDate(to.value) + ' | ' + rows.length + ' saved record(s)' }));
+        summary.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px;margin:12px 0' }, [
+          card('Present records', present), card('Leave records', leave), card('Absent records', absent), card('Needs review', review),
+          card('Late days', lateRows.length), card('Late % of IN days', latePct + '%'), card('Total late', A.hm(late)), card('Avg late', avgLate + ' min'),
+          card('Early-out days', earlyRows.length), card('Early-out % of IN days', earlyPct + '%'), card('Total early', A.hm(early)), card('Avg early', avgEarly + ' min'),
+          card('On-time %', onTimePct + '%'), card('Total work', A.hm(work))
+        ]));
+        if (!rows.length) {
+          tableBox.appendChild(h('p', { class: 'hint', text: 'No saved attendance records were found for this employee in the selected date range.' }));
+          return;
+        }
+        HR.table.create({
+          container: tableBox, title: 'Date-wise attendance details',
+          columns: [
+            { key: 'date', label: 'Date', type: 'date' }, { key: 'shift', label: 'Shift' },
+            punch('in', 'IN'), punch('out', 'OUT'), dur('workMin', 'Work'),
+            dur('lateMin', 'Late'), dur('earlyMin', 'Early'),
+            { key: 'status', label: 'Status', render: function (r) { return HR.ui.statusChip(r.status); }, value: function (r) { return r.status; } },
+            { key: 'review', label: 'Review', render: function (r) { return r.review === 'Yes' ? 'Needs review' : 'OK'; } },
+            { key: 'note', label: 'Remarks / calculation note' }, { key: 'approverNote', label: 'Approver note' }
+          ],
+          rows: rows, statusFilter: false, pageSize: 31, exportName: 'employee_attendance_' + code,
+          printOrientation: 'landscape', searchFields: ['dateText', 'status', 'note', 'approverNote'],
+          defaultSort: { key: 'date', dir: 'desc' }
+        });
+      }).catch(function (e) { summary.innerHTML = ''; tableBox.innerHTML = ''; HR.ui.toast('Could not load employee attendance: ' + e.message, 'err'); });
+    }
+    employeeSearch.addEventListener('input', function () {
+      var q = String(employeeSearch.value || '').trim().toLowerCase();
+      fillEmployees(employees.filter(function (e) {
+        return !q || String(e.empCode || '').toLowerCase().indexOf(q) >= 0 || String(e.name || '').toLowerCase().indexOf(q) >= 0;
+      }));
+    });
+    container.appendChild(h('p', { text: 'Search an employee by ID or name to review their attendance history, punctuality and work-time analysis for any date range.' }));
+    container.appendChild(h('div', { class: 'card', style: 'display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:14px' }, [
+      h('label', {}, ['Search employee', employeeSearch]), h('label', {}, ['Employee', employeeSelect]),
+      h('label', {}, ['From', from]), h('label', {}, ['To', to]),
+      h('button', { class: 'btn primary', text: 'View attendance', onClick: show })
+    ]));
+    container.appendChild(statusLine);
+    container.appendChild(summary);
+    container.appendChild(tableBox);
+    HR.data.all('employees').then(function (list) {
+      employees = list.filter(function (e) { return e.active !== false; }).sort(function (a, b) { return U.collator.compare(a.name || '', b.name || ''); });
+      fillEmployees(employees);
+    }).catch(function (e) { HR.ui.toast('Could not load employees: ' + e.message, 'err'); });
+  }
+
   HR.registerModule({
     id: 'attendance', name: 'Attendance', menuGroup: 'Attendance', order: 190,
     stores: [{ name: STORE, indexes: [{ name: 'key', unique: true }, { name: 'date' }, { name: 'empCode' }] }],
@@ -142,11 +242,13 @@
     ],
     menu: [
       { screen: 'upload', label: 'Upload report', icon: '⬆️' },
-      { screen: 'register', label: 'Attendance register', icon: '🗓️' }
+      { screen: 'register', label: 'Attendance register', icon: '🗓️' },
+      { screen: 'employeeProfile', label: 'Employee attendance profile', icon: '👤' }
     ],
     screens: {
       upload: A.uploadScreen,
-      register: { title: 'Attendance register', render: renderRegister }
+      register: { title: 'Attendance register', render: renderRegister },
+      employeeProfile: { title: 'Employee Attendance Profile', render: renderEmployeeProfile }
     },
     homeWidgets: [{
       title: 'Attendance to review',
