@@ -25,7 +25,7 @@
      `modules` places all screens of a module, `items` places single screens as 'module/screen' (and may rename them). */
   var SECTIONS = [
     { id: 'dashboard', name: 'Dashboard', icon: 'layout-dashboard', modules: ['dashboard'], items: { 'dashboard/main': 'Daily attendance' } },
-    { id: 'employees', name: 'Employee Management', icon: 'users', modules: ['employees', 'onboarding', 'exit'] },
+    { id: 'employees', name: 'Employee Management', icon: 'users', modules: ['employees', 'onboarding', 'employee_documents', 'exit'] },
     { id: 'attendance', name: 'Attendance Management', icon: 'calendar-check', modules: ['attendance', 'attendance_review', 'eom', 'astar'] },
     { id: 'leave', name: 'Leave Management', icon: 'calendar-off', modules: ['leave'] },
     { id: 'shifts', name: 'Shift Management', icon: 'clock', modules: ['shifts'] },
