@@ -51,7 +51,7 @@
           ]),
           urls,
           h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(130px, 0.7fr) minmax(180px, 1.3fr)', gap: '8px', marginTop: '8px' } }, [status, remarks]),
-          old.urls && old.urls.length ? h('div', { class: 'muted', text: old.urls.length + ' saved link(s)' }) : null
+          old.urls && old.urls.length ? h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } }, old.urls.map(function (link, i) { return h('a', { href: link, target: '_blank', rel: 'noopener noreferrer', class: 'btn', text: 'View link ' + (i + 1) }); })) : null
         ]);
         body.appendChild(row);
         controls.push({ name: item.name, old: old, urls: urls, status: status, remarks: remarks, required: required, custom: !!old.customDocument });
