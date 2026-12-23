@@ -43,7 +43,7 @@
         var status = h('select', { style: { minWidth: '140px' } }, STATUSES.map(function (s) { return h('option', { value: s, text: s }); }));
         status.value = old.verificationStatus || (old.done ? 'Received' : 'Pending');
         var remarks = h('input', { type: 'text', placeholder: 'HR remarks (optional)', value: old.remarks || '', style: { width: '100%' } });
-        var required = h('input', { type: 'checkbox' }); required.checked = old.required !== undefined ? !!old.required : true;
+        var required = h('input', { type: 'checkbox' }); required.checked = old.required !== undefined ? !!old.required : false;
         var row = h('div', { class: 'doc-link-row', style: { border: '1px solid var(--line, #d9deea)', borderRadius: '10px', padding: '12px', margin: '8px 0' } }, [
           h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, [
             h('strong', { text: item.name }),
