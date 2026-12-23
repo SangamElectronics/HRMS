@@ -18,13 +18,16 @@
   function render(container) {
     container.innerHTML = '';
     A.statusChoices();
-    var mode = 'review', T = null;
+    var mode = 'review', T = null, selected = {}, bulkCount = null, bulkButton = null;
     var holder = h('div', {}, []);
     var sel = h('select', {}, [h('option', { value: 'review', text: 'Needs review' }),
       h('option', { value: 'corrected', text: 'Corrected by HR (Phase 4 corrections)' })]);
     sel.onchange = function () { mode = sel.value; build(); };
 
     function build() {
+      selected = {};
+      if (bulkCount) { bulkCount.textContent = '0 selected from filtered records'; }
+      if (bulkButton) { bulkButton.disabled = true; bulkButton.textContent = 'Correct selected (0)'; }
       holder.innerHTML = 'Loading…';
       HR.data.all('attendance').then(function (all) {
         var rows = all.filter(function (r) {
@@ -34,6 +37,13 @@
         T = HR.table.create({
           container: holder, title: mode === 'review' ? 'Review queue' : 'Corrected records',
           columns: [
+            { key: '_bulkSelect', label: 'Select', sortable: false, noSearch: true, noExport: true, noPrint: true,
+              render: function (row) {
+                var id = String(row.empCode || '') + '|' + String(row.date || '');
+                var cb = h('input', { type: 'checkbox', checked: !!selected[id], 'aria-label': 'Select ' + row.empCode + ' ' + U.fmtDate(row.date) });
+                cb.addEventListener('change', function () { selected[id] = cb.checked; updateBulkUI(); });
+                return cb;
+              } },
             { key: 'date', label: 'Date', type: 'date' }, { key: 'empCode', label: 'ID' }, { key: 'name', label: 'Name' },
             { key: 'department', label: 'Department' }, { key: 'shift', label: 'Shift' },
             punch('in', 'IN'), punch('out', 'OUT'), { key: 'status', label: 'Status' }, { key: 'note', label: 'Note' },
@@ -56,15 +66,44 @@
 
     function shown() { return T ? T.getFiltered() : []; }
 
+    function selectedShown() {
+      return shown().filter(function (r) { return !!selected[String(r.empCode || '') + '|' + String(r.date || '')]; });
+    }
+
+    function updateBulkUI() {
+      var n = selectedShown().length;
+      if (bulkCount) { bulkCount.textContent = n + ' selected from filtered records'; }
+      if (bulkButton) { bulkButton.disabled = n === 0; bulkButton.textContent = 'Correct selected (' + n + ')'; }
+      if (T) { T.draw(); }
+    }
+
+    function selectFiltered(checked) {
+      shown().forEach(function (r) {
+        selected[String(r.empCode || '') + '|' + String(r.date || '')] = checked;
+      });
+      updateBulkUI();
+    }
+
+    bulkCount = h('span', { class: 'muted', text: '0 selected from filtered records' });
+    bulkButton = h('button', { class: 'btn primary', type: 'button', text: 'Correct selected (0)', disabled: true,
+      onClick: function () {
+        var rows = selectedShown();
+        if (!rows.length) { HR.ui.toast('Select at least one record first.', 'warn'); return; }
+        A.openCorrection(rows, build);
+      } });
+
     container.appendChild(h('div', {}, [
       h('p', { text: 'Use the filters and search to narrow the list, then apply one action to every record shown. ' +
         'Corrected records are kept when a new report is uploaded. Every correction needs an approver note and is written to the audit log.' }),
       h('p', {}, ['Show: ', sel, ' ',
-        h('button', { class: 'btn', text: 'Apply action to all shown records', onClick: function () {
+        h('button', { class: 'btn', text: 'Correct all filtered records', onClick: function () {
           var rows = shown();
           if (!rows.length) { HR.ui.toast('No records are shown.', 'warn'); return; }
           A.openCorrection(rows, build);
         } }), ' ',
+        h('button', { class: 'btn', text: 'Select all filtered', onClick: function () { selectFiltered(true); } }), ' ',
+        h('button', { class: 'btn', text: 'Clear selection', onClick: function () { selected = {}; updateBulkUI(); } }), ' ',
+        bulkButton, ' ', bulkCount, ' ',
         h('button', { class: 'btn', text: 'Print missed-punch slips for shown records', onClick: function () {
           A.printSlips(shown().filter(oneMissing));
         } })]),

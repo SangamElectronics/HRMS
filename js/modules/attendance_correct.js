@@ -45,7 +45,7 @@
         if (newOut) { rec.outTime = vals.outTime; }
         if (!blank(rec.outTime) && (newOut || (newIn && shift && shift.night))) { rec.outDate = outDateFor(rec, shift); }
         rec.statusOverride = '';
-      } else {
+      } else if (vals.action !== 'IGNORE') {
         rec.statusOverride = vals.action;
       }
       rec.manual = true;
@@ -53,7 +53,12 @@
       rec.approverNote = vals.approverNote;
       rec.correctedOn = U.today();
       A.compute(rec, ctx);
-      var extra = 'Corrected by HR: ' + vals.action + ' - ' + vals.approverNote;
+      /* Ignore closes the review item without changing its calculated attendance status. */
+      if (vals.action === 'IGNORE') {
+        rec.statusOverride = rec.computedStatus;
+        A.compute(rec, ctx);
+      }
+      var extra = 'Corrected by HR: ' + (vals.action === 'IGNORE' ? 'Ignore (status unchanged)' : vals.action) + ' - ' + vals.approverNote;
       rec.note = blank(rec.note) ? extra : rec.note + '; ' + extra;
       return rec;
     });
@@ -63,7 +68,7 @@
   A.openCorrection = function (rows, onDone) {
     var one = rows.length === 1 ? rows[0] : null;
     var fields = [
-      { key: 'action', label: 'Action', type: 'select', required: true, options: A.statusChoices().concat([PUNCH]),
+      { key: 'action', label: 'Action', type: 'select', required: true, options: A.statusChoices().filter(function (s) { return s !== 'FULL_DAY'; }).concat([{ value: 'FULL_DAY', label: 'PRESENT' }, PUNCH, { value: 'IGNORE', label: 'Ignore' }]),
         hint: 'A leave, absent, weekly off or holiday choice sets the status by hand.' },
       { key: 'inTime', label: 'Corrected IN time', type: 'time', hint: 'Only for CORRECT IN/OUT. Blank keeps the saved time.' },
       { key: 'outTime', label: 'Corrected OUT time', type: 'time', hint: 'Only for CORRECT IN/OUT. Blank keeps the saved time.' },
